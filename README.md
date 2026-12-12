@@ -4,6 +4,8 @@ A wall that wakes up when you walk past. Floating shadow orbs drift on the wall.
 with your shadow to pop them, compete with a second player, and team up on gold orbs that need
 both of you.
 
+Where things stand and what's next: [`docs/STATUS.md`](docs/STATUS.md). What was done: [`docs/LOG.md`](docs/LOG.md).
+
 Version 1 runs on **just a phone** (camera + screen). The same code drives a projector later:
 see [docs/HARDWARE.md](docs/HARDWARE.md).
 
