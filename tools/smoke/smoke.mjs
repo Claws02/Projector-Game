@@ -129,10 +129,13 @@ try {
 } catch (err) {
   check('smoke run', false, String(err.stack ?? err));
 }
-ws.close();
+// Ask Chrome to quit, so its helper processes finish writing before the profile goes.
 const gone = new Promise((r) => chrome.once('exit', r));
-chrome.kill();
+sessionId = undefined;
+send('Browser.close').catch(() => {});
+const stuck = setTimeout(() => chrome.kill('SIGKILL'), 10000);
 await gone;
-rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+clearTimeout(stuck);
+try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch (err) { console.warn(`left behind: ${profile} (${err.code})`); }
 server.close();
 process.exit(failed ? 1 : 0);
