@@ -9,12 +9,15 @@ export const FALLBACK_HOLD = 3;
 // Pattern specs: { kind, ...params }. text() is the hint shown under the portal
 // and in the guide.
 export const PATTERNS = Object.freeze({
-  dwell: { needsHandModel: false, text: (p) => `Hold a hand on it for ${p.hold} s` },
-  punch: { needsHandModel: false, text: () => 'Punch it (fast hand)' },
-  bounceUp: { needsHandModel: false, text: (p) => `Bounce it up ${p.count} times` },
-  twoTouch: { needsHandModel: false, text: () => 'Two players touch it together' },
-  grabThrow: { needsHandModel: true, text: () => 'Grab it with a fist, then throw' },
-  gesture: { needsHandModel: true, text: (p) => `${GESTURE_LABEL[p.name]} on it` },
+  dwell: { needsHandModel: false, text: () => 'Hold a hand on it' },
+  punch: { needsHandModel: false, text: () => 'Punch it!' },
+  bounceUp: { needsHandModel: false, text: (p) => 'Bounce it up, twice' },
+  twoTouch: { needsHandModel: false, text: () => 'Touch it together' },
+  tapTwice: { needsHandModel: false, text: () => 'Touch it, let go, touch it again' },
+  swipeDown: { needsHandModel: false, text: () => 'Sweep a hand down over it' },
+  twoHands: { needsHandModel: false, text: () => 'Put both hands on it' },
+  grabThrow: { needsHandModel: true, text: () => 'Grab it in a fist, then throw' },
+  gesture: { needsHandModel: true, text: (p) => `${GESTURE_LABEL[p.name]}` },
 });
 
 export const GESTURE_LABEL = Object.freeze({
@@ -29,7 +32,7 @@ export const GESTURE_LABEL = Object.freeze({
 
 export function patternText(pattern, handModel = true) {
   const spec = PATTERNS[pattern.kind];
-  if (spec.needsHandModel && !handModel) return `Hold a hand on it for ${FALLBACK_HOLD} s`;
+  if (spec.needsHandModel && !handModel) return 'Hold a hand on it';
   return spec.text(pattern);
 }
 
@@ -95,6 +98,33 @@ export function stepDetector(d, portal, { dt, time, hands, players }) {
         progress = d.touchedAt.filter((t) => time - t <= p.window).length / 2;
         break;
 
+      case 'tapTwice': {
+        const touching = on.length > 0;
+        if (time - d.firstAt > p.window) d.count = 0;
+        if (touching && !d.wasOn) {
+          if (d.count === 0) d.firstAt = time;
+          d.count += 1;
+          if (d.count >= 2) return finish(d);
+        }
+        d.wasOn = touching;
+        progress = d.count / 2;
+        break;
+      }
+
+      case 'swipeDown': {
+        const fastest = Math.max(0, ...on.map((h) => h.vy));
+        if (fastest >= p.speed) return finish(d);
+        d.speedSeen = Math.max(fastest, d.speedSeen - dt * 2);
+        progress = Math.max(0, d.speedSeen / p.speed);
+        break;
+      }
+
+      case 'twoHands':
+        d.hold = on.length >= 2 ? d.hold + dt : Math.max(0, d.hold - dt * 2);
+        if (d.hold >= p.hold) return finish(d);
+        progress = d.hold / p.hold;
+        break;
+
       case 'grabThrow': {
         const held = d.heldKey && hands.find((h) => h.key === d.heldKey);
         if (held && held.grip) {
@@ -132,6 +162,6 @@ function finish(d) {
 export function resetDetector(d) {
   Object.assign(d, {
     hold: 0, fallback: 0, count: 0, firstAt: -Infinity, coolUntil: -Infinity,
-    touchedAt: [-Infinity, -Infinity], speedSeen: 0, heldKey: null,
+    touchedAt: [-Infinity, -Infinity], speedSeen: 0, heldKey: null, wasOn: false,
   });
 }

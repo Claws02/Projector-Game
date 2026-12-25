@@ -14,7 +14,9 @@ shadow, and that silhouette is what the orbs collide with.
 - **[assumption]** Native resolution is usually 480p, even when the listing says "1080p supported".
 - **[assumption]** Real brightness is roughly 50–150 ANSI lumens, whatever the listing claims (often thousands of "lumens").
 - **[rec]** That is fine for this game in a dark or dim room, and unusable in daylight.
-- **[rec]** Shadow games are forgiving because the art is dark shapes on a lit wall, so low resolution barely shows.
+- **[rec]** Shadow games are forgiving because big soft shapes don't need sharp pixels.
+- **[fact]** A projector can't throw darkness: your shadow is only as dark as the wall around it is bright. So every
+  scene keeps the wall lit, and `mode=projector` turns the lamps up 1.6× (`PROJECTOR_GAIN`, see [`PROOFS.md`](PROOFS.md)).
 
 **Buying checklist:**
 - HDMI input (required).

@@ -1,0 +1,14 @@
+{
+  "name": "Shadow Wall",
+  "short_name": "Shadow Wall",
+  "description": "A wall of light you play with your shadow.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#120818",
+  "theme_color": "#120818",
+  "icons": [
+    { "src": "assets/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

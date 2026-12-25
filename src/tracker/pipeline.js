@@ -18,11 +18,16 @@ const AUTO_LITE_AFTER = 12;   // samples to average before judging the model's s
 const AUTO_LITE_MS = 50;      // average pose inference above this -> switch full -> lite
 
 // Watches the video for new frames (requestVideoFrameCallback where available).
+// `lag` is how old that frame already was when it reached us, in ms: measured
+// where the browser says when it was captured (Chrome), assumed elsewhere.
+const ASSUMED_LAG = 20;
 function frameWatcher(video) {
-  const w = { fresh: false };
+  const w = { fresh: false, lag: ASSUMED_LAG };
   if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
-    const onFrame = () => {
+    const onFrame = (now, meta) => {
       w.fresh = true;
+      const lag = meta?.captureTime ? performance.now() - meta.captureTime : NaN;
+      if (lag > 0 && lag < 250) w.lag += (lag - w.lag) * 0.1;
       video.requestVideoFrameCallback(onFrame);
     };
     video.requestVideoFrameCallback(onFrame);
@@ -75,7 +80,7 @@ async function createWorkerPipeline(video, opts, autoModel, onStatus) {
   const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   const watch = frameWatcher(video);
   const state = { name: '', handName: null, busy: false, latest: null, seq: 0, model: opts.model, samples: [],
-    results: 0, errors: 0 };
+    results: 0, errors: 0, lastTs: 0 };
 
   const ready = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('worker init timed out')), 60000);
@@ -147,7 +152,8 @@ async function createWorkerPipeline(video, opts, autoModel, onStatus) {
         watch.fresh = false;
         state.busy = true;
         const seq = ++state.seq;
-        const ts = performance.now();
+        const ts = Math.max(state.lastTs + 1, performance.now() - watch.lag);
+        state.lastTs = ts;
         createImageBitmap(video).then(
           (bitmap) => worker.postMessage({ type: 'frame', seq, ts, bitmap }, [bitmap]),
           () => { state.busy = false; },
@@ -168,6 +174,7 @@ async function createMainPipeline(video, opts, autoModel) {
   let model = opts.model;
   let samples = [];
   let switching = false;
+  let lastTs = 0;
 
   return {
     get name() {
@@ -180,7 +187,8 @@ async function createMainPipeline(video, opts, autoModel) {
       watch.check?.();
       if (!watch.fresh || switching || video.readyState < 2) return null;
       watch.fresh = false;
-      const ts = performance.now();
+      const ts = Math.max(lastTs + 1, performance.now() - watch.lag);
+      lastTs = ts;
       const out = engine.run(video, video.videoWidth, video.videoHeight, ts);
       if (autoModel && model === 'full') {
         samples.push(out.inferMs);
@@ -201,23 +209,30 @@ async function createMainPipeline(video, opts, autoModel) {
 
 // Simulated players at camera rate (30 Hz), so the smoothing and interpolation
 // paths get exercised exactly as with a real camera.
-export function createSimPipeline({ players = 2, hands = true, rate = 30 } = {}) {
-  const sim = createSimTracker({ players });
+// lag: s between a movement and the sample that shows it, like camera + model.
+export function createSimPipeline({ players = 2, hands = true, rate = 30, lag = 0, script, size } = {}) {
+  const sim = createSimTracker({ players, script, size });
   const simHands = hands ? createSimHandTracker(sim) : null;
-  const t0 = performance.now() / 1000;
+  let t0 = null;
   let next = 0;
   let seq = 0;
   let frames = 0;
+  const queue = [];
   return {
-    name: 'sim@30Hz',
+    name: `sim@${rate}Hz`,
     handName: simHands ? 'sim-hands' : null,
     frame: sim.frame,
+    sim,
     poll(now) {
-      if (now < next) return null;
-      next = Math.max(next + 1 / rate, now);
-      const { detections } = sim.detect(null, now - t0);
-      const handObs = simHands && frames++ % 2 === 0 ? simHands.detect(null, detections) : null;
-      return { seq: ++seq, ts: now * 1000, time: now, detections, handObs, inferMs: 0, handMs: 0 };
+      t0 ??= now;
+      if (now >= next) {
+        next = Math.max(next + 1 / rate, now);
+        const { detections } = sim.detect(null, now - t0);
+        const handObs = simHands && frames++ % 2 === 0 ? simHands.detect(null, detections) : null;
+        queue.push({ seq: ++seq, ts: now * 1000, time: now, detections, handObs, inferMs: 0, handMs: 0 });
+      } else sim.advance(now - t0);
+      if (queue.length && queue[0].time + lag <= now + 1e-6) return queue.shift();
+      return null;
     },
   };
 }

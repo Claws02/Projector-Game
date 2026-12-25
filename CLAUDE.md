@@ -1,30 +1,37 @@
 # Shadow Wall (Projector-Game) — context for Claude
 
 A wall game driven by your shadow: phone camera + screen today, projector later
-(`docs/HARDWARE.md`). Pose/hand tracking → shadow mask → 7 games of 60 s
-rounds. Plain ES modules, no build, no dependencies.
+(`docs/HARDWARE.md`). Pose/hand tracking → shadow field → 10 games of about a
+minute on a WebGL2 wall. Plain ES modules, no build, no dependencies.
 
 ## Run / verify
 
 ```
-npm test                                   # node --test test/*.test.js (Node 20+)
-npm run serve   → http://localhost:8000/?source=sim&debug=1   # no camera needed
+npm test                                   # node --test test/*.test.js (Node 22+), about 40 s
+npm run smoke                              # every game in Chrome (CHROME_PATH), about 50 s
+npm run bench:games · npm run bench:tracking
+npm run serve   → http://localhost:8000/?source=sim&bot=1&debug=1   # no camera needed
 ```
 
 Camera needs HTTPS: test on a phone through GitHub Pages. `?source=sim&players=2`
-simulates players. `?debug=1` shows fps, inference/draw time, landmarks, gestures.
+simulates players, `&bot=1` makes them play, `?source=pointer` is the mouse.
+`?film=1` stops the clock: step frames with `__step(dt, n)` (films, smoke test). `?debug=1` shows fps, inference/draw time, landmarks, gestures.
 
 ## Map
 
-`src/main.js` boot + URL options · `src/tracker/` pipeline (camera → model →
-landmarks; `sim.js` fake players) · `src/handstate.js` gestures · `src/shadows.js`,
-`src/shadowgl.js` shadow mask/render · `src/mapping.js` projector corner calibration ·
-`src/home.js` idle/home screen + pattern-to-start · `src/games/` the 7 games ·
-`src/game/` shared orbs/physics/patterns · `src/render.js` drawing · `src/audio.js`.
+`src/main.js` boot, menu · `src/app.js` one frame, start to finish · `src/tracker/` camera →
+models → landmarks (`sim.js`, `pointer.js` stand-ins) · `src/tracks.js`, `src/filters.js` who is
+where, now · `src/framing.js` zoom · `src/field.js` the shadow as distances (games ask it) ·
+`src/render/` the wall (`kit.js` is what games draw with) · `src/audio/` · `src/home.js` ·
+`src/games/` the 10 games · `src/game/` flow, show, stars, difficulty, demo player, patterns, physics.
 
 ## Rules
 
 - Every game and pattern must be playable in `?source=sim`, so tests and desk work don't need a camera.
+- Every game has a `bot()` that plays by the real rules: it is the demo, the test and the bench. `test/play.test.js` fails if playing earns no stars or standing still does.
+- Hits need a moving body part (`moved` from `touch()`).
+- No word smaller than `MIN_TEXT`; at most three big flashes a second; every scene keeps the wall lit (tests check all three).
+- Can't do something? Measure it, build the alternative, and add both to `docs/PROOFS.md`.
 - Projector mode draws no shadows (the real shadow is the input). Keep both modes in mind for any render change.
 - Game rules and patterns: `docs/GAMES.md` is the source of truth. Update it with the code.
 - Tracking switches and costs: `docs/TRACKING.md`. Hold frame time on a phone; check `?debug=1`.
