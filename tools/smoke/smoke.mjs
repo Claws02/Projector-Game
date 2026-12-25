@@ -139,7 +139,7 @@ try {
     Object.defineProperty(navigator, 'mediaDevices', { value: how === 'none' ? undefined : { getUserMedia: ask } });
   })()` });
   const tapStart = async (how) => {
-    await open(`testcam=${how}`);
+    await open(`testcam=${how}&worker=0`); // the block above doesn't reach into workers
     await send('Runtime.evaluate', { expression: "document.getElementById('start').click()", userGesture: true });
   };
   const until = async (expression, seconds = 8) => { for (let k = 0; k < seconds * 10; k++) { if (await run(expression)) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
