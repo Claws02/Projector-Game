@@ -6,12 +6,15 @@ import { occupancyFn } from '../src/shadows.js';
 import { IDENTITY } from '../src/mapping.js';
 import { HandStates, palmsFromPose } from '../src/handstate.js';
 import { PlayerTracks } from '../src/tracks.js';
+import { ShadowField } from '../src/field.js';
+import { meOf } from '../src/game/ghost.js';
 
 function seeded(seed = 3) {
   return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 }
 
-// Plays a game for `seconds` with simulated players and hands, the same way main.js does.
+// Plays a game for `seconds` with simulated players and hands through the real tracking
+// path (samples, tracks, shadow field, hand states), the same way app.js does.
 // Low-res masks keep the suite fast; results are cached per game and length.
 const cache = new Map();
 function simulate(game, opts = {}) {
@@ -30,10 +33,13 @@ function run(game, { players = 2, seconds = 30 } = {}) {
   const state = game.create({ aspect, rng, players, handModel: true });
   const events = [];
   const dt = 1 / 60; // render rate; the camera (sim) delivers samples at 30 Hz
+  const field = new ShadowField({ cells: 6000 });
+  field.resize(aspect);
   const world = (u, v) => ({ x: u * aspect, y: v });
   for (let i = 0; i < seconds * 60; i++) {
     const t = i * dt;
     let obs = [];
+    sim.people.forEach((p, k) => { sim.goals[k] = game.bot(state, meOf(p.body, k, aspect, t)) ?? {}; });
     if (i % 2 === 0) {
       const { detections } = sim.detect(null, t);
       tracks.ingest({ time: t, detections });
@@ -42,9 +48,11 @@ function run(game, { players = 2, seconds = 30 } = {}) {
     const slots = tracks.update(t, dt).map((sl) => (sl.active ? { ...sl, ...world(sl.u, sl.v) } : sl));
     const hands = handStates.update(palmsFromPose(slots).map((p) => ({ ...p, ...world(p.u, p.v) })), obs, t, dt);
     const bodies = slots.filter((s) => s.active).map((s) => ({ player: s.id, x: s.x, y: s.y }));
+    const extra = game.shadowMap?.(state, field) ?? null;
+    field.update({ slots, H: IDENTITY, invH: IDENTITY, dt, extra });
     const occ = occupancyFn(slots, IDENTITY, aspect);
     const active = slots.filter((s) => s.active).length;
-    events.push(...game.step(state, { dt, time: t, aspect, occ, hands, bodies, players: active, rng }));
+    events.push(...game.step(state, { dt, time: t, aspect, field, occ, hands, bodies, players: active, rng }));
   }
   return { state, events };
 }

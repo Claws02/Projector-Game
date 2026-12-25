@@ -11,7 +11,7 @@
 // it with the hand's velocity. A thrown orb smashes other orbs it hits (2 points),
 // and counts as the thrower's touch on a gold orb.
 
-import { THROW_DEFAULTS, bounce, followHand, grabAndRelease, newBodyFields, range, sampleHits, wallBounce } from './physics.js';
+import { THROW_DEFAULTS, bounce, followHand, grabAndRelease, newBodyFields, range, PLAY_TOP, touch, wallBounce } from './physics.js';
 
 export const ORB_DEFAULTS = Object.freeze({
   spawnEvery: 0.9,
@@ -30,6 +30,8 @@ export const ORB_DEFAULTS = Object.freeze({
   touchCooldown: 0.25,
   ...THROW_DEFAULTS,
   smashPoints: 2,
+  chainEvery: 6,     // this many quick pops in a row set off a chain...
+  chainReach: 0.3,   // ...that pops every normal orb this close
 });
 
 export function createOrbField(opts = {}, rng = Math.random) {
@@ -55,7 +57,8 @@ export function beginRound(f) {
   f.spawnIn = 0;
 }
 
-export function stepOrbs(f, { dt, aspect, occ, players, scoring, hands = [] }) {
+export function stepOrbs(f, input) {
+  const { dt, aspect, occ, players, scoring, hands = [] } = input;
   const { cfg } = f;
   const events = [];
   f.time += dt;
@@ -72,6 +75,7 @@ export function stepOrbs(f, { dt, aspect, occ, players, scoring, hands = [] }) {
     (o) => o.kind === 'normal' && o.age >= cfg.fadeIn, cfg);
 
   const keep = [];
+  const chains = [];
   for (const o of f.orbs) {
     o.age += dt;
     o.cooldown = Math.max(0, o.cooldown - dt);
@@ -89,24 +93,35 @@ export function stepOrbs(f, { dt, aspect, occ, players, scoring, hands = [] }) {
       continue;
     }
 
-    const hit = o.cooldown > 0 || o.age < cfg.fadeIn * 0.5 ? null : sampleHits(o, occ);
+    const hit = o.cooldown > 0 || o.age < cfg.fadeIn * 0.5 ? null : touch(o, input);
     if (!hit) {
       keep.push(o);
       continue;
     }
 
-    if (!scoring) {
-      bounce(o, hit, cfg);
+    if (!scoring || !hit.moved) { // drifting into someone standing still only bumps
+      bounce(o, hit, hit.moved ? cfg : { ...cfg, bounceKick: 0.08 });
       events.push({ type: 'nudge', x: o.x, y: o.y, player: hit.player });
       keep.push(o);
     } else if (o.kind === 'normal') {
-      events.push(popEvent(f, o, hit.player, 1));
+      const ev = popEvent(f, o, hit.player, 1);
+      events.push(ev);
+      if ((ev.combo + 1) % cfg.chainEvery === 0) chains.push({ x: o.x, y: o.y, player: hit.player });
     } else if (!touchGold(f, o, hit.player, players, events)) {
       bounce(o, hit, cfg);
       keep.push(o);
     }
   }
   f.orbs = keep;
+  for (const c of chains) {
+    events.push({ type: 'burst', x: c.x, y: c.y, r: 0.12, player: c.player, text: 'chain!' });
+    f.orbs = f.orbs.filter((o) => {
+      if (o.kind !== 'normal' || o.heldBy || o.age < cfg.fadeIn * 0.5 || Math.hypot(o.x - c.x, o.y - c.y) > cfg.chainReach) return true;
+      f.scores[c.player] += 1;
+      events.push({ type: 'pop', kind: 'normal', x: o.x, y: o.y, r: o.r, player: c.player, points: 1, combo: 0, chain: true });
+      return false;
+    });
+  }
   smash(f, players, scoring, events);
   return events;
 }
@@ -177,7 +192,7 @@ function spawnOrb(f, aspect, occ, scoring, players) {
   const r = range(rng, cfg.radius);
   for (let attempt = 0; attempt < 6; attempt++) {
     const x = r + rng() * (aspect - 2 * r);
-    const y = r + rng() * (0.75 - r); // upper three quarters: reachable by raised hands
+    const y = PLAY_TOP + r + rng() * (0.78 - PLAY_TOP - r); // where raised hands reach, down to the knees
     if (occ(x, y) !== -1) continue;
     const angle = rng() * Math.PI * 2;
     const speed = range(rng, cfg.speed);
@@ -214,5 +229,6 @@ function integrate(o, dt, aspect, cfg, free) {
 
   o.x += o.vx * dt;
   o.y += o.vy * dt;
+  if (o.y < PLAY_TOP + o.r && o.vy < 0 && !free) o.vy = -o.vy;
   wallBounce(o, aspect);
 }

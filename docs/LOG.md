@@ -3,6 +3,22 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-25 · Shadow Wall 2
+
+Caleb asked for the game to be "100x better", with proof for every limit and for what was built instead.
+
+- **Did:**
+  - **Wall:** new WebGL2 renderer: three coloured lamps your body blocks, so shadows are coloured; smoke that moves with you; light, glow and thousands of grains. Four detail levels that adjust to the frame rate, and a simple wall without WebGL2.
+  - **Shadow:** tracking predicts where you are now and carries each limb's shadow there; the picture zooms so every body fits the wall; games ask a distance field instead of a coarse mask.
+  - **Games:** three new ones only a shadow can play (Echo, Lightfall, Silhouette). The other seven rebuilt: hits need a moving body, difficulty follows the player, rocks can be punched, volley works on an upright phone, paint became Light Paint. Stars, bests per number of players, tonight's show.
+  - **First minute:** big spoken instructions, a demo shadow that plays each game first, one light listening at a time, coaching when you stand too close, mouse play without a camera.
+  - **Sound:** generated music per game with layers that follow the play, effects in key with it, a narrator with captions.
+  - **Shell:** pause menu, settings, reduced motion, security policy, crash message, works offline after the first start, credits, icon.
+  - **Tools:** built-in players for every game, `bench:tracking`, `bench:games`, `smoke`, a CI job that plays every game in Chrome. Unit tests 66 → 126.
+- **Verified:** `npm test` and `npm run smoke` pass. Real pose and hand models run in the page on a photograph of a person. Every screen looked at in headless Chrome (upright, wide, two players, projector mode, no WebGL2). Numbers in [`PROOFS.md`](PROOFS.md). `game_audit.py`: 1 FAIL and 8 WARN before, 0 and 0 now with 2 recorded exceptions.
+- **Not verified:** anything on a real phone, camera in motion, speaker or projector. Star scores come from the built-in player, not from people.
+- **Left:** the phone test in [`STATUS.md`](STATUS.md).
+
 ## 2026-12-12 · Adopt the CLAW repo standard
 
 - **Did:** Added `docs/STATUS.md` (this repo's hand-off), `docs/LOG.md`, the session protocol in `CLAUDE.md` and the `.claude/hooks/docs-check.sh` Stop hook, which stops a session once if it changed files but not these two docs.

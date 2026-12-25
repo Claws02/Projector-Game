@@ -1,11 +1,15 @@
 {
   "name": "projector-game",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Shadow Wall: a camera + projector game where your shadow plays with projected objects.",
   "type": "module",
+  "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test test/*.test.js",
+    "smoke": "node tools/smoke/smoke.mjs",
+    "bench:tracking": "node tools/bench/tracking.mjs",
+    "bench:games": "node tools/bench/games.mjs",
     "serve": "python3 -m http.server 8000"
   }
 }

@@ -4,6 +4,9 @@
 // A body is { x, y, vx, vy, r, cooldown } plus, for grabbable bodies,
 // { heldBy, holder, thrownBy, thrownUntil }. World units: height 1, width aspect.
 
+// The top of the wall belongs to the score, and is above most people's reach.
+export const PLAY_TOP = 0.18;
+
 const SAMPLES = 12;
 export const DIRS = Array.from({ length: SAMPLES }, (_, k) => {
   const a = (k / SAMPLES) * Math.PI * 2;
@@ -43,6 +46,29 @@ export function sampleHits(o, occ) {
     nx: len > 0 ? nx / len : 0,
     ny: len > 0 ? ny / len : -1,
   };
+}
+
+// A body part moving at least this fast (wall heights per second) is a hit; anything
+// slower is a rest. Games score hits only, so standing in the middle of the wall
+// and waiting never wins. A lazy swipe is about 0.5.
+export const HIT_SPEED = 0.12;
+
+// Exact touch test against the shadow field (src/field.js). Same result shape as
+// sampleHits, plus the speed of the body part that hit and whether it was moving:
+// { player, nx, ny, vx, vy, moved }.
+// Falls back to sampleHits when there is no field (tests with a plain occ()).
+export function touch(o, { field, occ }) {
+  if (!field) {
+    const h = sampleHits(o, occ);
+    return h && { ...h, vx: 0, vy: 0, moved: true };
+  }
+  const d0 = field.sdf(o.x, o.y, 0);
+  const d1 = field.sdf(o.x, o.y, 1);
+  if (Math.min(d0, d1) >= o.r) return null;
+  const player = d1 < d0 ? 1 : 0;
+  const [nx, ny] = field.normal(o.x, o.y, player);
+  const [vx, vy] = field.velocity(o.x, o.y, player);
+  return { player, nx, ny, vx, vy, moved: Math.hypot(vx, vy) >= HIT_SPEED };
 }
 
 // Reflect off the shadow and kick away from it.

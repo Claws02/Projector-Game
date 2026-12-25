@@ -1,36 +1,60 @@
-// Simulated tracker: animated stick-figure silhouettes, no camera needed.
-// Used for desktop development (?source=sim) and automated tests.
+// Simulated players, no camera needed: ?source=sim and the automated tests.
+//
+// Each player is a jointed figure that moves like a person: hands have a top
+// speed and need time to arrive, feet step. By default the arms just swing. The
+// app can give them goals (`sim.goals[k]`), which is how the built-in player
+// plays every game for tests and films. Swinging and goals are both repeatable.
 
 import { createGrid, downsampleInto } from '../shadows.js';
+import { bodyParts, figureLandmarks, rasterizeBody, solveFigure, standing } from './figure.js';
 
 export const SIM_FRAME = { width: 640, height: 480 };
 const ASPECT = SIM_FRAME.width / SIM_FRAME.height;
+const STEP = 1 / 120;
+const HAND_SPEED = 3;     // body-heights/s a hand can reach (a quick adult swipe)
+const WALK_SPEED = 0.9;
 
 // script: per-player [enterAt, leaveAt] in seconds.
-export function createSimTracker({ players = 2, gridW = 64, shapeW = 160, script } = {}) {
+export function createSimTracker({ players = 2, gridW = 64, shapeW = 160, script, size = 0.8 } = {}) {
   const rows = (w) => Math.round(w / ASPECT);
   const timeline = script ?? [[1, Infinity], [4, Infinity]].slice(0, players);
   const t0 = performance.now() / 1000;
+  const people = timeline.map((_, k) => createPerson(k, timeline.length, size));
   let lastT = 0;
+  let clock = 0;
 
-  return {
+  const sim = {
     name: 'sim',
     frame: SIM_FRAME,
+    goals: [null, null], // { left: {x, y}, right: {x, y}, x, crouch, signs: { L, R } } in camera heights
+    people,
     get time() {
       return lastT;
     },
 
+    // Moves everyone forward to time `now`.
+    advance(now) {
+      if (now < clock) clock = now;
+      let n = 0;
+      while (clock + STEP <= now + 1e-9 && n++ < 240) {
+        clock += STEP;
+        people.forEach((p, k) => stepPerson(p, sim.goals[k], clock, STEP));
+      }
+      if (n >= 240) clock = now;
+    },
+
     detect(_video, now = performance.now() / 1000 - t0) {
+      sim.advance(now);
       lastT = now;
       const detections = [];
       timeline.forEach(([enter, leave], k) => {
         if (now < enter || now >= leave) return;
-        const pose = figurePose(k, now - enter);
-        const shape = rasterize(pose, shapeW, rows(shapeW));
+        const joints = solveFigure(people[k].body);
+        const shape = rasterizeBody(bodyParts(joints), shapeW, rows(shapeW), ASPECT, joints.B);
         detections.push({
-          u: pose.u,
+          u: joints.neck.x / ASPECT,
           v: 0.45,
-          landmarks: pose.landmarks,
+          landmarks: figureLandmarks(joints, ASPECT),
           mask: downsampleInto(createGrid(gridW, rows(gridW)), shape.data, shape.w, shape.h),
           shape,
         });
@@ -38,6 +62,62 @@ export function createSimTracker({ players = 2, gridW = 64, shapeW = 160, script
       return { detections, fresh: true };
     },
   };
+  return sim;
+}
+
+export function createPerson(k, count, size) {
+  const x = ASPECT * (count > 1 ? (k === 0 ? 0.34 : 0.68) : 0.5);
+  return { k, home: x, body: standing(x, size), vel: { left: [0, 0], right: [0, 0] }, vx: 0, step: 0 };
+}
+
+export function stepPerson(p, goal, t, dt) {
+  const b = p.body;
+  const B = b.size;
+  const g = goal ?? swing(p, t); // {} means stand easy
+  // Hips: walk toward the goal.
+  const wantX = g.x ?? p.home;
+  p.vx += ((wantX - b.x) * 36 - p.vx * 12) * dt;
+  p.vx = Math.max(-WALK_SPEED, Math.min(WALK_SPEED, p.vx));
+  b.x += p.vx * dt;
+  b.crouch += ((g.crouch ?? 0) - b.crouch) * Math.min(1, dt * 9);
+  b.lean += (Math.max(-0.3, Math.min(0.3, p.vx * 0.12 + (g.lean ?? 0))) - b.lean) * Math.min(1, dt * 8);
+  // Hands: quick, but not instant.
+  for (const side of ['left', 'right']) {
+    const s = side === 'left' ? -1 : 1;
+    const rest = { x: b.x + s * 0.17 * B, y: b.floor - 0.45 * B + Math.sin(t * 1.7 + p.k + s) * 0.006 };
+    const to = g[side] ?? rest;
+    const v = p.vel[side];
+    const h = b[side];
+    v[0] += ((to.x - h.x) * 260 - v[0] * 30) * dt;
+    v[1] += ((to.y - h.y) * 260 - v[1] * 30) * dt;
+    const speed = Math.hypot(v[0], v[1]);
+    const max = HAND_SPEED * B;
+    if (speed > max) { v[0] *= max / speed; v[1] *= max / speed; }
+    h.x += v[0] * dt;
+    h.y += v[1] * dt;
+  }
+  // Feet: step when the body has moved off them.
+  const stance = (g.stance ?? 0.08) * B;
+  for (const [foot, s] of [['footL', -1], ['footR', 1]]) {
+    const f = b[foot];
+    const want = b.x + s * stance + p.vx * 0.12;
+    f.target ??= f.x;
+    if (Math.abs(want - f.target) > 0.05 * B && !(b[s < 0 ? 'footR' : 'footL'].air > 0)) f.target = want;
+    const left = f.target - f.x;
+    f.air = Math.abs(left) > 0.004 ? 1 : 0;
+    f.x += Math.sign(left) * Math.min(Math.abs(left), 3.4 * B * dt);
+    f.y = b.floor - (f.air ? 0.025 * B * Math.min(1, Math.abs(left) / (0.04 * B)) : 0);
+  }
+}
+
+// Default movement: both arms swing in wide arcs, so they pass over most of the wall.
+function swing(p, t) {
+  const b = p.body;
+  const arm = (s) => {
+    const a = -Math.PI / 2 + s * (0.5 + 0.95 * Math.sin(t * 2.2 + p.k + s));
+    return { x: b.x + s * 0.105 * b.size + Math.cos(a) * 0.37 * b.size, y: b.floor - 0.79 * b.size + Math.sin(a) * 0.37 * b.size };
+  };
+  return { x: p.home + 0.16 * Math.sin(t * 0.6 + p.k * 2), left: arm(-1), right: arm(1) };
 }
 
 // Fake hand model: each player's right hand cycles through signs (a fist first,
@@ -60,73 +140,15 @@ export function createSimHandTracker(sim) {
     detect(_video, detections) {
       const out = [];
       detections.forEach((d, k) => {
-        for (const [side, wrist] of [['L', 15], ['R', 16]]) {
+        const signs = sim.goals?.[k]?.signs;
+        for (const [side, wrist] of [['L', 19], ['R', 20]]) {
           const p = d.landmarks[wrist];
-          const gesture = side === 'R' ? simSign(sim.time + k * 2) : 'Open_Palm';
+          const auto = side === 'R' ? simSign(sim.time + k * 2) : 'Open_Palm';
+          const gesture = sim.goals?.[k] ? signs?.[side] ?? 'None' : auto;
           out.push({ u: p.x, v: p.y, gesture, score: 0.9, landmarks: [] });
         }
       });
       return out;
     },
   };
-}
-
-function figurePose(k, t) {
-  const home = k === 0 ? 0.35 : 0.68;
-  const u = home + 0.12 * Math.sin(t * 0.6 + k * 2);
-  const swing = (side) => -Math.PI / 2 + side * (0.4 + 0.9 * Math.sin(t * 2.2 + k + side));
-  const arm = (side) => {
-    const sx = u + side * 0.06;
-    const a = swing(side);
-    const at = (len) => [sx + (Math.cos(a) * len) / ASPECT, 0.32 + Math.sin(a) * len];
-    return { shoulder: [sx, 0.32], elbow: at(0.15), hand: at(0.3) };
-  };
-  const left = arm(-1);
-  const right = arm(1);
-  const capsules = [
-    [[u, 0.28], [u, 0.6], 0.07],
-    [[u - 0.03, 0.6], [u - 0.07, 0.97], 0.04],
-    [[u + 0.03, 0.6], [u + 0.07, 0.97], 0.04],
-    [left.shoulder, left.hand, 0.03],
-    [right.shoulder, right.hand, 0.03],
-  ];
-  const head = [u, 0.19, 0.065];
-  const pt = ([x, y]) => ({ x, y, visibility: 1 });
-  const landmarks = [];
-  landmarks[0] = pt(head);
-  // Torso: shoulders 11/12, hips 23/24.
-  [[11, left.shoulder], [12, right.shoulder], [23, [u - 0.03, 0.6]], [24, [u + 0.03, 0.6]]]
-    .forEach(([i, p]) => { landmarks[i] = pt(p); });
-  // Pose indices: 13/14 elbows, 15/16 wrists, 17-20 pinky/index (at the hand).
-  [[13, left.elbow], [14, right.elbow], [15, left.hand], [16, right.hand],
-    [17, left.hand], [18, right.hand], [19, left.hand], [20, right.hand]]
-    .forEach(([i, p]) => { landmarks[i] = pt(p); });
-  return { u, head, capsules, landmarks };
-}
-
-// Soft occupancy: 1 inside, 0 outside, with a one-cell linear ramp at the edge
-// (like a real segmentation mask), so the sharp-shadow renderer can be tested.
-function rasterize({ head, capsules }, w, h) {
-  const grid = createGrid(w, h);
-  for (let j = 0; j < h; j++) {
-    const v = (j + 0.5) / h;
-    for (let i = 0; i < w; i++) {
-      const u = (i + 0.5) / w;
-      let depth = head[2] - Math.hypot((u - head[0]) * ASPECT, v - head[1]);
-      for (const [a, b, r] of capsules) depth = Math.max(depth, r - segmentDist(u, v, a, b));
-      grid.data[j * w + i] = Math.min(1, Math.max(0, 0.5 + depth * h));
-    }
-  }
-  return grid;
-}
-
-// Distance from (u, v) to segment ab, measured with the frame's aspect ratio.
-function segmentDist(u, v, [ax, ay], [bx, by]) {
-  const px = (u - ax) * ASPECT;
-  const py = v - ay;
-  const dx = (bx - ax) * ASPECT;
-  const dy = by - ay;
-  const len2 = dx * dx + dy * dy;
-  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, (px * dx + py * dy) / len2));
-  return Math.hypot(px - t * dx, py - t * dy);
 }

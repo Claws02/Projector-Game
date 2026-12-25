@@ -6,7 +6,11 @@
 //      +------ everyone left --------------------------------------+-------------+            |
 //                                     +---------------- still here ------------------------- -+
 //
-// The home screen is where games are picked; see src/home.js.
+// The home screen is where games are picked; see src/home.js. From RESULTS a game
+// can also start directly (play again, or the next act of tonight's show).
+//
+// If the players step out during a round the clock stops (`held`) and waits for
+// them; only a long absence ends it.
 
 export const Phase = Object.freeze({
   ATTRACT: 'attract',
@@ -20,7 +24,9 @@ export const FLOW_DEFAULTS = Object.freeze({
   wakeDelay: 0.4,      // s someone must be present before the wall wakes
   countdown: 3,        // s of "3, 2, 1" before play
   leaveDelay: 3,       // s of nobody present before giving up
-  resultsSeconds: 6,
+  holdAfter: 0.8,      // s of nobody present before a round's clock stops
+  abandonDelay: 12,    // s it waits for them to come back
+  resultsSeconds: 9,
   tickFrom: 5,         // emit 'tick' events for the last N seconds
 });
 
@@ -35,6 +41,7 @@ export function createFlow(opts = {}) {
     timeLeft: 0,
     presentFor: 0,
     absentFor: 0,
+    held: false,
   };
 }
 
@@ -44,9 +51,10 @@ function goTo(f, phase, events, event) {
   if (event) events.push(event);
 }
 
-// Starts the countdown for a game. Only valid from HOME (or ATTRACT for ?game=).
-export function selectGame(f, gameId, duration) {
-  if (f.phase !== Phase.HOME && f.phase !== Phase.ATTRACT) return false;
+// Starts the countdown for a game. Valid from HOME, RESULTS, and ATTRACT (?game=).
+export function selectGame(f, gameId, duration, countdown = FLOW_DEFAULTS.countdown) {
+  if (f.phase !== Phase.HOME && f.phase !== Phase.ATTRACT && f.phase !== Phase.RESULTS) return false;
+  f.countdown = countdown;
   f.gameId = gameId;
   f.duration = duration;
   f.phase = Phase.COUNTDOWN;
@@ -59,6 +67,7 @@ export function exitToHome(f) {
   if (f.phase !== Phase.COUNTDOWN && f.phase !== Phase.PLAYING && f.phase !== Phase.RESULTS) return false;
   f.phase = Phase.HOME;
   f.phaseTime = 0;
+  f.held = false;
   return true;
 }
 
@@ -90,12 +99,18 @@ export function stepFlow(f, { dt, present }) {
       }
       break;
     case Phase.PLAYING: {
+      f.held = f.absentFor >= f.holdAfter;
+      if (f.absentFor >= f.abandonDelay) {
+        f.held = false;
+        goTo(f, Phase.ATTRACT, events, 'sleep');
+        break;
+      }
+      if (f.held) break;
       const before = Math.ceil(f.timeLeft);
       f.timeLeft = Math.max(0, f.timeLeft - dt);
       const after = Math.ceil(f.timeLeft);
       if (after < before && after <= f.tickFrom && after > 0) events.push('tick');
       if (f.timeLeft <= 0) goTo(f, Phase.RESULTS, events, 'roundEnd');
-      else if (everyoneLeft) goTo(f, Phase.ATTRACT, events, 'sleep');
       break;
     }
     case Phase.RESULTS:

@@ -35,7 +35,7 @@ test('full cycle: select, countdown, round, results, back home', () => {
   assert.equal(playEvents.at(-1), 'roundEnd');
   assert.equal(f.phase, Phase.RESULTS);
 
-  assert.deepEqual(run(f, 6.05, true), ['home']);
+  assert.deepEqual(run(f, 9.05, true), ['home']);
   assert.equal(f.phase, Phase.HOME);
 });
 
@@ -53,18 +53,24 @@ test('nobody left after results goes back to sleep', () => {
   run(f, 0.5, true);
   selectGame(f, 'orbs', 5);
   run(f, 3.05 + 5.1, true);
-  run(f, 7, false);
+  run(f, 10, false);
   assert.equal(f.phase, Phase.ATTRACT);
 });
 
-test('a brief dropout does not end the round, walking away does', () => {
+test('stepping out stops the clock and waits; walking away ends the round', () => {
   const f = createFlow();
   run(f, 0.5, true);
   selectGame(f, 'orbs', 60);
   run(f, 4, true);
   run(f, 1, false);
   assert.equal(f.phase, Phase.PLAYING);
-  run(f, 2.5, false);
+  assert.ok(f.held);
+  const left = f.timeLeft;
+  run(f, 5, false);
+  assert.equal(f.timeLeft, left, 'no time lost while away');
+  run(f, 1, true);
+  assert.ok(!f.held && f.timeLeft < left, 'carries on when they return');
+  run(f, 13, false);
   assert.equal(f.phase, Phase.ATTRACT);
 });
 
@@ -77,4 +83,14 @@ test('exit returns home mid-game; selecting is ignored outside home', () => {
   assert.ok(exitToHome(f));
   assert.equal(f.phase, Phase.HOME);
   assert.equal(exitToHome(f), false);
+});
+
+test('play again starts straight from the results', () => {
+  const f = createFlow();
+  run(f, 0.5, true);
+  selectGame(f, 'orbs', 5);
+  run(f, 3.05 + 5.1, true);
+  assert.equal(f.phase, Phase.RESULTS);
+  assert.ok(selectGame(f, 'orbs', 5));
+  assert.equal(f.phase, Phase.COUNTDOWN);
 });
