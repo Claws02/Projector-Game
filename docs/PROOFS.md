@@ -141,6 +141,22 @@ Tracks were dropped after 0.35 s without one, so the shadow vanished between sam
 **What works.** The patience now follows the measured sample rate (`slack` in `src/tracks.js`). At 2.5
 samples a second a player is never lost. The shadow then lags, but the game runs.
 
+## 10. A camera that doesn't open
+
+**What stops it.** Each of these was shown to fail before the fix and to work after it.
+
+| Cause | Proof | What works instead |
+|---|---|---|
+| Safari shows no camera question while a page is in full screen (WebKit bugs [244250](https://bugs.webkit.org/show_bug.cgi?id=244250) and [274820](https://bugs.webkit.org/show_bug.cgi?id=274820), both open), and Start went to full screen first. iPads have page full screen; iPhones mostly don't. | [measured] `npm run smoke` with a stand-in camera that behaves that way: the old page never gets its answer, `full screen, ask`. | Camera first, then full screen: `ask, allowed, full screen`. If the tap is too old by then, the next tap does it. |
+| No GPU drawing in workers. The worker failed on every picture, and the fallback on the page then crashed in the same way. | [measured] WebKitGTK 2.52, real models: "Something went wrong: GLctx.activeTexture" seconds after the camera opened. | The worker checks first; the page gives MediaPipe an ordinary canvas. Same browser, same models: the man in the photograph is found and becomes the player. |
+| Old and new files mixed for ten minutes after an update, the time GitHub Pages lets a browser keep a file. | [measured] Second visit after an update, in Chrome: new page, old script. | The service worker always asks the server, and the page's own addresses carry the version: new page, new script. |
+| An app's built-in browser without camera access. | [measured] The old message was "Couldn't start: This browser can't use the camera". | It says to open the page in Safari. |
+
+**What can't be done.** A page can't open the camera without the player's yes, turn a "no" back into a question, or find
+out why Safari said no. So the title screen says which of these it was, what to tap, and gives a short code.
+
+**Not verified:** which of these it was on Caleb's phone.
+
 ## The real camera path
 
 [measured] The real pose and hand models load and run in the worker under the page's security policy,

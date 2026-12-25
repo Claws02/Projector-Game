@@ -1,6 +1,6 @@
 {
   "name": "projector-game",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Shadow Wall: a camera + projector game where your shadow plays with projected objects.",
   "type": "module",

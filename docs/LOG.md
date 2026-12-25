@@ -3,6 +3,19 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-25 · The camera didn't open on Caleb's phone
+
+He merged Shadow Wall 2, tried it, and the camera didn't open. What his screen showed isn't known yet, so every
+way we could prove was fixed, and the page now names the reason. Proofs: [`PROOFS.md`](PROOFS.md), part 10.
+
+- **Did:** the camera is asked for before full screen, never after; a stopped tracking worker hands over to the page, with a canvas of
+  its own; the camera picture shows until the wall has seen someone; `video` is no longer `display: none`; Start says Loading until it
+  works; a clear message with a short code for each failure; the camera comes back after a call; updates can't leave old and new files mixed.
+- **Verified:** unit tests 126 → 132, smoke 19 → 23 checks. Three of the four new smoke checks fail on the version before this one. In WebKitGTK
+  (the same engine family as Safari) with the real models: before, "Something went wrong" right after the camera opened; now a man in a photograph becomes the player.
+- **Not verified:** an iPhone.
+- **Left:** Caleb's phone test.
+
 ## 2026-12-25 · Shadow Wall 2
 
 Caleb asked for the game to be "100x better", with proof for every limit and for what was built instead.

@@ -41,6 +41,14 @@ export async function createWithFallback(create, delegate = 'auto') {
   }
 }
 
+// Not every browser can draw with the GPU on an OffscreenCanvas, and MediaPipe needs
+// one to read the picture, even when the models run on the CPU.
+export function offscreenGL() {
+  try { return Boolean(new OffscreenCanvas(1, 1).getContext('webgl2')); } catch { return false; }
+}
+// Task options that give MediaPipe a canvas from the page where it needs one.
+export const canvasOption = () => (IN_WORKER || offscreenGL() ? {} : { canvas: document.createElement('canvas') });
+
 // A scratch canvas that works on the main thread and in workers.
 export function makeCanvas(w, h) {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);

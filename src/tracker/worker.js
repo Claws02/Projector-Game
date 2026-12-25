@@ -8,6 +8,7 @@
 //                 { type: 'result', seq, ts, detections, handObs, inferMs, handMs }
 
 import { createEngine } from './engine.js';
+import { offscreenGL } from './vision.js';
 
 let engine = null;
 
@@ -23,6 +24,7 @@ function gridBuffers(detections) {
 self.onmessage = async ({ data: msg }) => {
   try {
     if (msg.type === 'init') {
+      if (!offscreenGL()) throw new Error('no WebGL in workers here'); // the main thread takes over
       engine = await createEngine(msg);
       self.postMessage({ type: 'ready', name: engine.name, handName: engine.handName });
     } else if (msg.type === 'model') {
