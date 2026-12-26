@@ -30,7 +30,9 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.open(OWN).then(async (c) => {
     const key = request.url.split('?')[0];
     try {
-      const res = await fetch(request);
+      // 'no-cache' asks the server every time: without it the browser's own copy can be
+      // ten minutes old, and old and new files get mixed right after an update.
+      const res = await fetch(request, { cache: 'no-cache' });
       if (res.ok) c.put(key, res.clone());
       return res;
     } catch (err) {

@@ -12,7 +12,9 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="preload" href="assets/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <!-- ?v= is package.json's version: change it with every release, so phones don't start on an old copy. -->
+  <link rel="stylesheet" href="style.css?v=0.2.1">
+  <script src="src/guard.js?v=0.2.1"></script>
 </head>
 <body>
   <canvas id="wallgl"></canvas>
@@ -27,7 +29,7 @@
     <div class="card">
       <h1>Shadow Wall</h1>
       <p>Stand your phone up, step back, and play with your shadow.</p>
-      <button id="start" class="big" type="button">Start</button>
+      <button id="start" class="big" type="button" disabled>Loading…</button>
       <button id="try" class="quiet" type="button">Try it without a camera</button>
       <p id="status" role="status">The camera picture never leaves this device.</p>
     </div>
@@ -56,6 +58,6 @@
       <button id="reload" class="big" type="button">Reload</button>
     </div>
   </div>
-  <script type="module" src="src/main.js"></script>
+  <script type="module" src="src/main.js?v=0.2.1"></script>
 </body>
 </html>

@@ -18,7 +18,16 @@ html, body {
   user-select: none;
 }
 #wallgl, #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#cam { display: none; }
+/* Never display:none: a phone may stop feeding a video that isn't on the page. */
+#cam { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; }
+#cam.mirror { transform: scaleX(-1); }
+/* Shown until the wall has seen someone, so you can tell that the camera is on. */
+#cam.show {
+  top: auto; bottom: calc(15vh + env(safe-area-inset-bottom)); left: calc(12px + env(safe-area-inset-left));
+  width: auto; height: min(17vh, 150px); max-width: 45vw; object-fit: cover; opacity: 1;
+  border-radius: 14px; border: 2px solid rgba(255, 244, 222, 0.7);
+}
+body:has(#overlay:not([hidden])) #cam.show { bottom: auto; top: 32vh; height: min(20vh, 170px); }
 [hidden] { display: none !important; }
 
 #overlay, #menu, #oops {

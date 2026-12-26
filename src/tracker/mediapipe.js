@@ -2,7 +2,7 @@
 // segmentation masks. Runs fully on-device in the browser (WASM + WebGL).
 
 import { createGrid, downsampleBoxInto, downsampleInto } from '../shadows.js';
-import { createWithFallback, loadVision } from './vision.js';
+import { canvasOption, createWithFallback, loadVision } from './vision.js';
 
 // lite: fastest. full: noticeably steadier landmarks and masks, ~1.5-2x the cost.
 export const POSE_MODELS = {
@@ -20,6 +20,7 @@ export async function createPoseTracker({ maxPlayers = 2, gridW = 64, shapeW = 1
     mod.PoseLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: POSE_MODELS[model] ?? POSE_MODELS.full, delegate: d },
       runningMode: 'VIDEO',
+      ...canvasOption(),
       numPoses: maxPlayers,
       outputSegmentationMasks: true,
       minPoseDetectionConfidence: 0.5,

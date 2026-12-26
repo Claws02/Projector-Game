@@ -7,7 +7,7 @@
 // pack up to 4 crops into a 2x2 mosaic, and run the recognizer once on that.
 // The model does not support region-of-interest input, hence the manual crop.
 
-import { createWithFallback, loadVision, makeCanvas } from './vision.js';
+import { canvasOption, createWithFallback, loadVision, makeCanvas } from './vision.js';
 
 const MODEL =
   'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
@@ -58,6 +58,7 @@ export async function createHandTracker({ delegate = 'auto' } = {}) {
     mod.GestureRecognizer.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: MODEL, delegate: d },
       runningMode: 'VIDEO',
+      ...canvasOption(),
       numHands: MAX_HANDS,
       minHandDetectionConfidence: 0.4,
       minHandPresenceConfidence: 0.4,

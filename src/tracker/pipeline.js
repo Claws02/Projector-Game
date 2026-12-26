@@ -15,6 +15,7 @@
 import { createSimHandTracker, createSimTracker } from './sim.js';
 
 const AUTO_LITE_AFTER = 12;   // samples to average before judging the model's speed
+const STALL_MS = 15000;       // no answer to the very first picture for this long: give up on the worker
 const AUTO_LITE_MS = 50;      // average pose inference above this -> switch full -> lite
 
 // Watches the video for new frames (requestVideoFrameCallback where available).
@@ -61,6 +62,7 @@ export async function createCameraPipeline(video, {
   // A worker that loads but fails on every frame (e.g. GPU inference unsupported
   // in workers on some browsers) is swapped for the main-thread pipeline.
   let switching = false;
+  let broken = null;
   return {
     get name() { return impl.name; },
     get handName() { return impl.handName; },
@@ -69,8 +71,9 @@ export async function createCameraPipeline(video, {
         switching = true;
         console.warn('Tracking worker keeps failing; switching to the main thread');
         impl.close();
-        createMainPipeline(video, opts, auto).then((main) => { impl = main; });
+        createMainPipeline(video, opts, auto).then((main) => { impl = main; }, (err) => { broken = err; });
       }
+      if (broken) throw broken; // say so, rather than never see anyone
       return switching && impl.failing ? null : impl.poll(now);
     },
   };
@@ -80,7 +83,7 @@ async function createWorkerPipeline(video, opts, autoModel, onStatus) {
   const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   const watch = frameWatcher(video);
   const state = { name: '', handName: null, busy: false, latest: null, seq: 0, model: opts.model, samples: [],
-    results: 0, errors: 0, lastTs: 0 };
+    results: 0, errors: 0, lastTs: 0, sentAt: 0 };
 
   const ready = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('worker init timed out')), 60000);
@@ -141,7 +144,7 @@ async function createWorkerPipeline(video, opts, autoModel, onStatus) {
       return state.handName;
     },
     get failing() {
-      return state.results === 0 && state.errors >= 5;
+      return state.results === 0 && (state.errors >= 5 || (state.busy && performance.now() - state.sentAt > STALL_MS));
     },
     close() {
       worker.terminate();
@@ -151,6 +154,7 @@ async function createWorkerPipeline(video, opts, autoModel, onStatus) {
       if (watch.fresh && !state.busy && video.readyState >= 2) {
         watch.fresh = false;
         state.busy = true;
+        state.sentAt = performance.now();
         const seq = ++state.seq;
         const ts = Math.max(state.lastTs + 1, performance.now() - watch.lag);
         state.lastTs = ts;

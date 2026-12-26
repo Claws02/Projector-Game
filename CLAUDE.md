@@ -19,7 +19,7 @@ simulates players, `&bot=1` makes them play, `?source=pointer` is the mouse.
 
 ## Map
 
-`src/main.js` boot, menu · `src/app.js` one frame, start to finish · `src/tracker/` camera →
+`src/main.js` boot, menu · `src/camera.js` opening the camera · `src/app.js` one frame, start to finish · `src/tracker/` camera →
 models → landmarks (`sim.js`, `pointer.js` stand-ins) · `src/tracks.js`, `src/filters.js` who is
 where, now · `src/framing.js` zoom · `src/field.js` the shadow as distances (games ask it) ·
 `src/render/` the wall (`kit.js` is what games draw with) · `src/audio/` · `src/home.js` ·

@@ -124,6 +124,35 @@ try {
   await open('autostart=1&source=sim&bot=1&gpu=0&game=orbs', [1280, 720]);
   await step(8);
   check('works without WebGL2', await run("__shadowWall.renderer.path === 'simple' && __shadowWall.flow.phase === 'playing'"));
+  const before = problems.length;
+  // ---- the camera: a stand-in that behaves like Safari, which shows no question
+  // while the page is in full screen (WebKit bugs 244250 and 274820).
+  await send('Network.enable');
+  await send('Network.setBlockedURLs', { urls: ['*cdn.jsdelivr.net*', '*storage.googleapis.com*'] }); // only the start is tested here
+  const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+    const how = new URLSearchParams(location.search).get('testcam');
+    window.__calls = []; let full = false;
+    Element.prototype.requestFullscreen = () => { full = true; __calls.push('full screen'); return Promise.resolve(); };
+    const picture = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; c.getContext('2d').fillRect(0, 0, 9, 9); setInterval(() => c.getContext('2d').fillRect(0, 0, 64 * Math.random(), 9), 30); return c.captureStream(30); };
+    const ask = () => new Promise((ok, no) => { __calls.push('ask'); if (how === 'denied') { no(new DOMException('no', 'NotAllowedError')); return; }
+      const t = setInterval(() => { if (!full) { clearInterval(t); __calls.push('allowed'); ok(window.__stream = picture()); } }, 200); });
+    Object.defineProperty(navigator, 'mediaDevices', { value: how === 'none' ? undefined : { getUserMedia: ask } });
+  })()` });
+  const tapStart = async (how) => {
+    await open(`testcam=${how}&worker=0`); // the block above doesn't reach into workers
+    await send('Runtime.evaluate', { expression: "document.getElementById('start').click()", userGesture: true });
+  };
+  const until = async (expression, seconds = 8) => { for (let k = 0; k < seconds * 10; k++) { if (await run(expression)) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+  const status = () => run("document.getElementById('status').textContent");
+  await tapStart('ok');
+  check('Start opens the camera, then goes full screen', await until("__calls.join() === 'ask,allowed,full screen'"), await run('__calls.join()'));
+  check('a failed download says so and lets go of the camera', await until("!document.getElementById('start').disabled && __stream.getTracks().every((t) => t.readyState === 'ended')"), await status());
+  await tapStart('denied');
+  check('a blocked camera says how to allow it', await until("/blocked/.test(document.getElementById('status').textContent) && !document.getElementById('start').disabled"), await status());
+  await tapStart('none');
+  check('no camera access says to use another browser', await until("/Safari/.test(document.getElementById('status').textContent)"), await status());
+  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  problems.length = before; // the errors above were on purpose
   check('no errors in the page', problems.length === 0, problems.slice(0, 3).join(' | ').slice(0, 500));
   check('no missing files', missing.length === 0, missing.join(' '));
 } catch (err) {

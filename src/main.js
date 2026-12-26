@@ -9,6 +9,7 @@ import { openSave } from './save.js';
 import { createCameraPipeline, createSimPipeline } from './tracker/pipeline.js';
 import { createPointerPipeline } from './tracker/pointer.js';
 import { runCalibration } from './calibrate.js';
+import { closeCamera, explain, isApple, openCamera, reviveCamera } from './camera.js';
 
 const CORNERS = 'projector-game.corners';
 const $ = (id) => document.getElementById(id);
@@ -57,6 +58,7 @@ function frame(nowMs) {
     if (ms > 0) app.stats.fps += (1000 / ms - app.stats.fps) * 0.05;
     app.step(nowMs / 1000, Math.min(0.05, Math.max(0, ms / 1000)));
     if (ms < 250) renderer.pace(ms);
+    if (previewing && overlay.hidden && app.players) preview(false); // seen: the shadow takes over
   }
   requestAnimationFrame(frame);
 }
@@ -73,40 +75,46 @@ if (cfg.debug || cfg.film) window.__shadowWall = Object.assign(app, { renderer, 
 
 // ---- starting --------------------------------------------------------------------
 
-async function startCamera() {
-  if (!window.isSecureContext) throw new Error('The camera needs a secure (https) address.');
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the camera.");
-  // A sharper picture costs the pose model nothing (it shrinks it anyway) and gives
-  // the hand model twice the pixels per hand. See docs/PROOFS.md.
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: { facingMode: cfg.facingMode, width: { ideal: cfg.camWidth }, height: { ideal: cfg.camWidth * 0.75 }, frameRate: { ideal: 30 } },
-  });
-  video.srcObject = stream;
-  await video.play();
+// Safari hides the camera question while the page is in full screen, so this comes
+// after the camera. The tap may be too old by then: the next one does it instead.
+function goFullscreen() {
+  const root = document.documentElement;
+  if (!root.requestFullscreen || document.fullscreenElement) return;
+  const go = () => Promise.resolve(root.requestFullscreen()).catch(() => {});
+  if (navigator.userActivation?.isActive ?? false) go();
+  else window.addEventListener('click', () => { if (!document.fullscreenElement) go(); }, { once: true });
 }
+
+let previewing = false;
+function preview(on) {
+  previewing = on;
+  video.classList.toggle('show', on && cfg.mode !== 'projector');
+}
+video.classList.toggle('mirror', cfg.mirror);
 const cameraFrame = () => ({ width: video.videoWidth, height: video.videoHeight });
 
 async function start(source) {
   $('start').disabled = $('try').disabled = true;
   audio.unlock();
   audio.scene('home');
-  try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch { /* not fatal */ }
   keepAwake();
   try {
     let pipeline;
     let size;
     if (source === 'camera') {
       setStatus('Allow the camera. The picture never leaves this device.');
-      await startCamera();
+      await openCamera(video, cfg, { onWaiting: () => setStatus("Still waiting for the camera. If you don't see a question about it, reload this page in Safari or Chrome.") });
+      goFullscreen();
       if (cfg.calibrate) { overlay.hidden = true; return runCalibration({ canvas, video, key: CORNERS }); }
-      setStatus('Getting ready to see you… (the first time takes a little longer)');
+      preview(true);
+      setStatus('The camera is on. Getting ready to see you… (the first time takes a little longer)');
       pipeline = await createCameraPipeline(video, {
         worker: cfg.worker, model: cfg.model, delegate: cfg.delegate, hands: cfg.hands, maxPlayers: cfg.maxPlayers,
         onStatus: (msg) => console.info(msg),
       });
       size = cameraFrame;
     } else {
+      goFullscreen();
       pipeline = source === 'pointer' ? createPointerPipeline(canvas, { hands: cfg.hands })
         : createSimPipeline({ players: cfg.simPlayers, hands: cfg.hands, lag: cfg.simLag });
       size = () => pipeline.frame;
@@ -116,12 +124,9 @@ async function start(source) {
     app.connect(pipeline, size);
   } catch (err) {
     console.error(err);
-    video.srcObject?.getTracks?.().forEach((t) => t.stop()); // don't leave the camera light on
-    const denied = err?.name === 'NotAllowedError';
-    const offline = /fetch|import|load|network/i.test(String(err?.message));
-    setStatus(denied ? 'The camera is blocked. Allow it for this page in your browser settings, or play without it.'
-      : offline ? "Couldn't load the part that sees you. Check the internet connection and tap Start again."
-        : err?.name === 'NotFoundError' ? 'No camera found. You can play without one.' : `Couldn't start: ${err.message}`);
+    preview(false);
+    closeCamera(video);
+    setStatus(explain(err, { apple: isApple() }));
     $('start').disabled = $('try').disabled = false;
   }
   return undefined;
@@ -169,7 +174,12 @@ window.addEventListener('keydown', (e) => {
   if (n >= 0 && app.games[n]) app.startGame(app.games[n].id);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { keepAwake(); last = performance.now(); if (!app.paused) audio.resume(); } else {
+  if (document.visibilityState === 'visible') {
+    keepAwake();
+    last = performance.now();
+    if (!app.paused) audio.resume();
+    if (overlay.hidden) reviveCamera(video, cfg).catch((err) => crash(new Error(explain(err, { apple: isApple() }))));
+  } else {
     audio.suspend();
     if (overlay.hidden && app.game) openMenu(true);
   }
@@ -177,5 +187,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => audio.suspend());
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-if (cfg.source !== 'camera') $('start').textContent = cfg.source === 'pointer' ? 'Play' : 'Start the demo players';
+$('start').textContent = { camera: 'Start', pointer: 'Play', sim: 'Start the demo players' }[cfg.source];
+$('start').disabled = false; // it says Loading until a tap can do something
+window.__booted = true; // see guard.js
 if (cfg.autostart) start(cfg.source);
