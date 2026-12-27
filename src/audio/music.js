@@ -21,6 +21,8 @@ export const SONGS = {
   simon:  { bpm: 108, root: 62, chords: [MAJ7, up(MIN7, 2), up(MAJ7, 5), up(MAJ7, 7)], arp: [0, 2, 1, 3], swing: 0.14, drums: 1 },
   echo:   { bpm: 90,  root: 53, chords: [MIN7, up(MAJ7, 8), up(MAJ7, 3), up(MAJ7, 10)], arp: [0, 1, 2, 3], swing: 0, drums: 1 },
   pour:   { bpm: 80,  root: 58, chords: [MAJ7, up(MAJ7, 5), up(MIN7, 9), up(MAJ7, 5)], arp: [0, 2, 3, 2, 1, 3], swing: 0.1, drums: 0 },
+  beat:   { bpm: 108, root: 57, chords: [MIN7, up(MAJ7, 8), up(MAJ7, 3), up(MAJ7, 10)], arp: [0, 2, 3, 1, 2, 3, 1, 2], swing: 0, drums: 2 },
+  gloom:  { bpm: 132, root: 50, chords: [MIN7, up(MAJ7, 1), MIN7, up(MAJ7, 10)], arp: [0, 3, 1, 3], swing: 0, drums: 2 },
   silhouette: { bpm: 112, root: 56, chords: [MIN7, up(MAJ7, 5), up(MAJ7, 10), up(MAJ7, 3)], arp: [0, 2, 1, 3], swing: 0.06, drums: 2 },
 };
 
@@ -145,6 +147,12 @@ export function createMusic(ctx, out, { noise }) {
       if (!song) return 0;
       const b = (ctx.currentTime - startAt) / (60 / song.bpm);
       return b < 0 ? 0 : b % 1;
+    },
+    // Beats since the song began, as heard: later than scheduled by the output's delay
+    // (a Bluetooth speaker can add a fifth of a second).
+    position() {
+      if (!song) return null;
+      return ((ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - startAt) * song.bpm) / 60;
     },
     // nth note of the current chord as a MIDI number, rising through octaves.
     chordNote(n) {

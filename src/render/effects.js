@@ -59,6 +59,12 @@ export function createEffects() {
         if (ev.count) float(String(ev.count), ev.x, ev.y - 0.06, mine, 0.05);
         energy = Math.min(1, energy + 0.07);
         break;
+      case 'firework':
+        sparks(ev.x, ev.y, c, 26, 0.8, 0.024, 0.9);
+        glow(ev.x, ev.y, c, 1.2, 0.5, 0.4);
+        puff(ev.x, ev.y, c, { r: 0.05, power: 0.25, push: 1.4 });
+        break;
+      case 'feed': sparks(ev.x, ev.y, mine, 5, 0.3, 0.016, 0.45); break;
       case 'grab': ring(ev.x, ev.y, 0.07, mine, 0.25, 0.6); break;
       case 'throw': puff(ev.x, ev.y, mine, { r: 0.04, power: 0.3, push: 0.5 }); break;
       case 'score':
@@ -91,6 +97,11 @@ export function createEffects() {
         if (ev.text) float(ev.text, ev.x, ev.y, c, 0.08);
         flash = 1;
         energy = Math.min(1, energy + 0.35);
+        break;
+      case 'dress':
+        sparks(ev.x, ev.y, '#ffe27a', 26, 0.7, 0.024, 0.8);
+        puff(ev.x, ev.y, mine, { r: 0.09, power: 0.35, push: 1.6 });
+        if (ev.text) float(ev.text, ev.x, ev.y - 0.12, '#ffe27a', 0.06);
         break;
       case 'page':
         sparks(ev.x, ev.y, '#ffd08a', 16, 0.5);

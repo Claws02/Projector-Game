@@ -51,3 +51,18 @@ export const fadeIn = (age, t = 0.3) => Math.min(1, age / t);
 // A slow glow pulse before something disappears, instead of blinking
 // (nothing on the wall may flash more than three times a second).
 export const leaving = (remaining, t = 1.2) => (remaining >= t ? 1 : 0.35 + 0.65 * Math.abs(Math.cos((t - remaining) * 5)));
+
+// Where a player really is and how big, from their spine: people don't all stand
+// where the framing wants them, or the size it wants. neck: height on the wall of the
+// middle of the shoulders, about 0.8 of a body up from the floor.
+export function bodyOf(field, player) {
+  let best = null;
+  let most = 0;
+  for (const b of field?.bones ?? []) {
+    if (b.player !== player || b.arm || b.r < 0.045) continue;
+    const l = Math.hypot(b.ax - b.bx, b.ay - b.by);
+    if (l > most) { most = l; best = b; }
+  }
+  if (!best || most < 0.08) return null;
+  return { x: (best.ax + best.bx) / 2, neck: Math.min(best.ay, best.by), size: Math.max(0.35, Math.min(1.1, most / 0.3)) };
+}

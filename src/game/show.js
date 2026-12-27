@@ -1,9 +1,10 @@
 // Tonight's show: five short games in a row, the same five for everyone on the
-// same date, scored in stars. It's the quickest way in (raise both hands) and a
+// same date, then the Gloom as the finale. Scored in stars. It's the quickest way in (raise both hands) and a
 // reason to come back tomorrow.
 
 export const ACTS = 5;
 export const ACT_SECONDS = 35;
+export const SHOW_STARS = (ACTS + 1) * 3;
 
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -33,6 +34,8 @@ export function planShow(date, games) {
   while (acts.length < Math.min(ACTS, pool.length)) acts.push(take(rest));
   // The signature game goes in the middle, not always second.
   if (acts.length > 3) acts.splice(2 + Math.floor(rnd() * 2), 0, acts.splice(1, 1)[0]);
+  const finale = games.find((g) => g.finale);
+  if (finale) acts.push(finale);
   return acts.map((g) => g.id);
 }
 

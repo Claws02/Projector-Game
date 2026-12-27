@@ -201,10 +201,10 @@ export function createKit(canvas, stage) {
     // Arc from a0 to a1 (radians), thickness as a share of r.
     ring: (x, y, r, color, { alpha = 1, thick = 0.12, a0 = 0, a1 = TAU, glow = 0.3 } = {}) =>
       put('ring', x, y, r, r, color, { alpha, param: thick, glow, p2: a0, p3: a1 }),
-    seg(x0, y0, x1, y1, w, color, { alpha = 1, glow = true, flat = false } = {}) {
-      // flat: one even colour, so pieces laid end to end read as a single stroke.
+    seg(x0, y0, x1, y1, w, color, { alpha = 1, glow = true, flat = false, dark = false } = {}) {
+      // dark: no light in it at all. flat: one even colour, so pieces laid end to end read as a single stroke.
       const len = Math.hypot(x1 - x0, y1 - y0) / 2;
-      put('seg', (x0 + x1) / 2, (y0 + y1) / 2, len + w, w, color, { alpha, rot: Math.atan2(y1 - y0, x1 - x0), param: 1, p2: glow && !flat ? 1 : 0, p3: flat ? 1 : 0, glow: glow && !flat ? 1 : 0.1 });
+      put('seg', (x0 + x1) / 2, (y0 + y1) / 2, len + w, w, color, { alpha, rot: Math.atan2(y1 - y0, x1 - x0), param: 1, p2: glow && !flat && !dark ? 1 : 0, p3: dark ? 2 : flat ? 1 : 0, glow: dark ? 0 : glow && !flat ? 1 : 0.1 });
     },
 
     // Portal and menu icons.
@@ -227,6 +227,20 @@ export function createKit(canvas, stage) {
           }
           break;
         case 'star': kit.star(x, y, r, '#9dff8a', { ...o, rot: Math.sin(t) * 0.2 }); break;
+        case 'beat': {
+          const b = (t * 1.8) % 1;
+          kit.orb(x, y, r * (0.52 + 0.12 * (1 - b)), '#5fe0ff', o);
+          kit.ring(x, y, r * (1.25 - 0.6 * b), '#ff8fd0', { alpha: alpha * (0.3 + 0.7 * b), thick: 0.16 });
+          break;
+        }
+        case 'gloom':
+          kit.disc(x, y, r * 0.95, '#2a1048', alpha);
+          kit.ring(x, y, r, '#8f5bff', { alpha, thick: 0.1 });
+          for (const s of [-1, 1]) {
+            kit.disc(x + s * r * 0.36, y - r * 0.1, r * 0.25, '#fff6d8', alpha);
+            kit.disc(x + s * r * 0.36 + Math.sin(t) * r * 0.08, y - r * 0.05, r * 0.11, '#1a0828', alpha);
+          }
+          break;
         case 'echo':
           for (let k = 2; k >= 0; k--) kit.ring(x, y, r * (0.42 + 0.29 * k), '#b9a5ff', { alpha: alpha * (1 - k * 0.27), thick: 0.2 });
           break;

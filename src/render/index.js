@@ -72,7 +72,7 @@ export function createRenderer(canvas, glCanvas, { gpu = true, quality = 0, fixe
       img.data[k * 4] = light ? 255 : 18;
       img.data[k * 4 + 1] = light ? 240 : 10;
       img.data[k * 4 + 2] = light ? 200 : 34;
-      img.data[k * 4 + 3] = Math.max(clamp((body - 64) * 1.8, 0, 240), clamp((e - 96) * 4, 0, 110));
+      img.data[k * 4 + 3] = Math.max(clamp((body - 64) * 1.8, 0, 240), clamp((e - 96) * 4, 0, s.extraDark ? 240 : 110));
     }
     c.putImageData(img, 0, 0);
     ctx.imageSmoothingEnabled = true;
@@ -103,8 +103,8 @@ export function createRenderer(canvas, glCanvas, { gpu = true, quality = 0, fixe
       kit.ring(mid, 0.055, 0.052, t <= 5 ? '#ff7a5a' : '#ffd9a0', { thick: 0.1, alpha: 0.85, a0: -Math.PI / 2, a1: -Math.PI / 2 + Math.PI * 1.999 * clamp(t / flow.duration, 0.001, 1) });
       if (hud.center && !flow.held) kit.text(hud.center, mid, 0.138, 0.042, { color: '#ffd9a0' });
       if (hud.scores) {
-        kit.text(String(hud.scores[0]), 0.03, 0.058, 0.085, { color: kit.PLAYERS[0], align: 'left', max: a * 0.3 });
-        if (hud.showP2) kit.text(String(hud.scores[1]), a - 0.03, 0.058, 0.085, { color: kit.PLAYERS[1], align: 'right', max: a * 0.3 });
+        kit.text(String(hud.scores[0]), 0.03, 0.058, 0.085, { color: kit.PLAYERS[0], align: 'left', max: a * 0.24 });
+        if (hud.showP2) kit.text(String(hud.scores[1]), a - 0.03, 0.058, 0.085, { color: kit.PLAYERS[1], align: 'right', max: a * 0.24 });
       }
       if (flow.held) {
         kit.panel(0, 0.36, a, 0.26, 0.6, 0);
@@ -137,15 +137,16 @@ export function createRenderer(canvas, glCanvas, { gpu = true, quality = 0, fixe
         kit.ring(x, y, R * 0.7, '#8a7ab0', { alpha: 0.6, thick: 0.12, glow: 0.1 });
         if (got && pop > 0) {
           kit.star(x, y, R * (1 + 0.6 * (1 - pop)), '#ffd04a', { alpha: pop, rot: (1 - pop) * 2 });
-          kit.light(x, y, '#ffd04a', 0.8 * pop, 0.4);
+          kit.light(x, y, '#ffd04a', 0.35 * pop, 0.4);
         }
       }
     }
     const lines = [...r.lines];
     let y = 0.315;
     if (r.value !== null) lines.push(s.isBest ? 'New best!' : s.toNext ? `${s.toNext} more for the next star` : `Best ${s.bestBefore}`);
+    if (s.costume) lines.unshift(`New costume: ${s.costume}!`);
     for (const l of lines.slice(0, 4)) {
-      kit.text(l, mid, y, 0.044, { color: l === 'New best!' ? '#ffd04a' : kit.CREAM });
+      kit.text(l, mid, y, 0.044, { color: l === 'New best!' || l.startsWith('New costume') ? '#ffd04a' : kit.CREAM });
       y += 0.056;
     }
     for (const c of s.choices ?? []) {
@@ -225,7 +226,7 @@ export function createRenderer(canvas, glCanvas, { gpu = true, quality = 0, fixe
           scene: s.scene, time: s.time, dt, wake: s.wake,
           shadows: s.drawShadows || s.field.live[2], live: s.drawShadows,
           energy: Math.min(1, effects.energy + beat), flash: s.calm ? 0 : effects.flash ** 2,
-          floorLight: projector ? 0.05 : 0, echoLight: s.extraLight ? 1 : 0, echoColor: s.extraColor, spread: s.calm ? 0.6 : 1,
+          floorLight: projector ? 0.05 : 0, echoLight: s.extraLight ? 1 : s.extraDark ? -1 : 0, echoColor: s.extraColor, spread: s.calm ? 0.6 : 1,
         });
         // A knock moves the picture a few pixels (never in calm mode).
         const k = s.calm ? 0 : effects.shake ** 2 * 7;

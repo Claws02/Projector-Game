@@ -15,7 +15,7 @@ const fakeStorage = (init = {}) => {
 test('save: damaged, hostile or old data falls back field by field', () => {
   for (const bad of [null, 5, 'x', [], { v: 99 }, { v: 1, settings: 7, best: 'no' }]) assert.deepEqual(clean(bad).settings, DEFAULT_SETTINGS);
   const d = clean({ v: 1, settings: { music: 40, sfx: -1, voice: 'yes', calm: true }, best: { orbs: 12, bad: 'NaN', neg: -4 } });
-  assert.deepEqual(d.settings, { music: 1, sfx: 1, voice: true, calm: true });
+  assert.deepEqual(d.settings, { music: 1, sfx: 1, voice: true, calm: true, clips: true });
   assert.deepEqual(d.best, { orbs: 12 });
 });
 
@@ -43,8 +43,9 @@ test('show: same five games for everyone on a date, no repeats, always one only 
     for (const list of [availableGames(true), availableGames(false)]) {
       const acts = planShow(date, list);
       assert.deepEqual(acts, planShow(date, list));
-      assert.equal(new Set(acts).size, ACTS);
-      assert.ok(acts.some((id) => GAMES.find((g) => g.id === id).signature), acts.join());
+      assert.equal(new Set(acts).size, ACTS + 1);
+      assert.equal(acts.at(-1), 'gloom', 'the finale');
+      assert.ok(acts.slice(0, -1).some((id) => GAMES.find((g) => g.id === id).signature), acts.join());
       assert.equal(GAMES.find((g) => g.id === acts[0]).show, 'opener');
       assert.ok(!acts.includes('paint'));
     }
@@ -58,8 +59,8 @@ test('show: runs through its acts and adds the stars up', () => {
   const s = createShow('2027-02-03', GAMES);
   let more = true;
   for (let k = 0; more; k++) { assert.ok(currentAct(s)); more = finishAct(s, k % 4); }
-  assert.equal(s.stars.length, ACTS);
-  assert.equal(showStars(s), 0 + 1 + 2 + 3 + 0);
+  assert.equal(s.stars.length, ACTS + 1);
+  assert.equal(showStars(s), 0 + 1 + 2 + 3 + 0 + 1);
   assert.equal(currentAct(s), null);
 });
 

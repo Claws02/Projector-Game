@@ -18,6 +18,10 @@ Chrome with a software GPU. Nothing below was measured on a phone.
 | 7 | Volley across an upright phone | Stand the court up | 0.12 of space for a 0.09 ball → a rally from floor to ceiling |
 | 8 | Knowing from here if a phone holds 60 fps | Four detail levels that adjust by themselves | [not verified] on a phone |
 | 9 | Following a slow computer's few samples | Patience that follows the sample rate | Player lost between samples → never lost |
+| 10 | Opening a camera in every browser | Ask first, then full screen; say what's wrong | Four causes shown and fixed |
+| 11 | A picture that stays on the beat by itself | Read the time from the song | Up to 0.65 beats off after 12 s → **under 0.06** |
+| 12 | Filming the screen from a web page | Film the wall's own layers | A 15 s video with sound, no camera picture |
+| 13 | A costume that is part of a real outline | Draw it into the shadow, not into the rules | Every costume visible, touch map unchanged |
 
 ## 1. A shadow with no delay
 
@@ -156,6 +160,32 @@ samples a second a player is never lost. The shadow then lags, but the game runs
 out why Safari said no. So the title screen says which of these it was, what to tap, and gives a short code.
 
 **Not verified:** which of these it was on Caleb's phone.
+
+## 11. Staying on the beat
+
+**Why it won't stay by itself.** The game's clock counts frames and drops time when a frame is very late; the song runs on the
+sound card. In the test the game's clock is 3% slow: after 12 s that is 0.36 s, or 0.65 of a beat at 108 beats a minute [calculated].
+
+**What works [measured].** The game asks the song where it is, sound delay included, and glides to it. With the same slow clock and
+uneven frames the lights are within 0.06 of a beat, on the right beat of the bar (`test/new.test.js`).
+A touch is judged by where the shadow is predicted to be now (part 1). [not verified]: how it feels on a phone, and over Bluetooth
+speakers, which add a delay that a browser doesn't always report.
+
+## 12. A clip of the round
+
+**What can't be done.** A web page can't start the phone's screen recorder, and it can't save to Photos without the player's tap.
+
+**What works [measured].** The page draws the wall and its words on one canvas and records it with the game's sound. In Chrome, filming in
+real time at 59 frames a second: 442×960, 15 s, picture and sound, 3.6 MB, handed to the share sheet as a video file. The camera's picture
+isn't one of the layers. Where a browser can't record, or frames fall behind, there is no button and the game is unchanged.
+[not verified] on an iPhone, where Safari's own recorder makes the mp4.
+
+## 13. Costumes
+
+**Why not in the outline.** Games feel the outline: wings would reach lights that arms can't, and score.
+
+**What works [measured].** The costume goes into the drawn shadow after the rules have read it. All ten add visible shadow and leave the
+touch map exactly as it was (`test/new.test.js`). Cost on this computer's processor: 0.1 to 1.7 ms a frame, the dragon the most.
 
 ## The real camera path
 

@@ -3,6 +3,23 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-27 · Shadow Wall 3
+
+Caleb asked to make the game even better. Playing all ten games again showed what was missing: nothing to do in time with the
+music, no big ending, nothing to win between rounds, and nothing to show a friend.
+
+- **Did:**
+  - **Shadow Beat:** lights to touch on the beat of the game's own song, with holds and ducks, placed where that player can reach.
+  - **The Gloom:** a boss made of shadow, and the finale of tonight's show (now six acts, 18 stars).
+  - **Costumes:** ten, opened by stars, drawn into the shadow and invisible to the rules.
+  - **Clips:** the last seconds and the result as a video, with a share button.
+  - A firework for each star on the results, alternating hints at home, and the demo shadow dresses up.
+- **Verified:** unit tests 132 → 150, smoke 23 → 26 checks, every game and the whole show played in Chrome by `npm run smoke`, both new
+  games beaten by the built-in player alone and in pairs, standing still earns nothing. A clip was filmed in real time in Chrome and opened as a video with sound.
+  The Gloom was also played in WebKitGTK, the same engine family as Safari. `game_audit.py`: 0 FAIL, 0 WARN, 2 recorded exceptions.
+- **Not verified:** a real phone: how the beat feels, the share button on an iPhone, frame rate while filming. Star scores come from the built-in player.
+- **Left:** Caleb's phone test.
+
 ## 2026-12-25 · The camera didn't open on Caleb's phone
 
 He merged Shadow Wall 2, tried it, and the camera didn't open. What his screen showed isn't known yet, so every

@@ -14,6 +14,8 @@ export function createAudio(settings) {
   let ctx = null;
   let bus = null;
   let music = null;
+  let out = null;
+  let tap = null;
   const voice = createVoice(settings, (on) => duck(on));
   let lastNudge = 0;
 
@@ -32,6 +34,7 @@ export function createAudio(settings) {
     const ceiling = ctx.createWaveShaper();
     ceiling.curve = Float32Array.from({ length: 1025 }, (_, k) => { const x = k / 512 - 1; const a = Math.abs(x); return Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); });
     ceiling.connect(ctx.destination);
+    out = ceiling;
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -4;
     limit.ratio.value = 20;
@@ -136,9 +139,17 @@ export function createAudio(settings) {
     // name: a song in SONGS. level 0..1: how many layers play.
     scene(name) { music?.play(SONGS[name] ? name : 'home'); },
     intensity(v) { music?.setLevel(v); },
+    // Everything you hear, as a recordable track (for clips).
+    get track() {
+      if (!ctx?.createMediaStreamDestination) return null;
+      if (!tap) { tap = ctx.createMediaStreamDestination(); out.connect(tap); }
+      return tap.stream.getAudioTracks()[0] ?? null;
+    },
     stopMusic() { music?.stop(); },
     // 0..1 through the current beat, for lights that pulse in time.
     get beat() { return ready() ? music.beat() : (performance.now() / 500) % 1; },
+    // Beats into the song, or null without sound (games then count for themselves).
+    get position() { return ready() ? music.position() : null; },
     say: (text, o) => voice.say(text, o),
 
     // ---- effects, by event ------------------------------------------------------
@@ -176,7 +187,11 @@ export function createAudio(settings) {
           [0, 1, 2, 3, 4].forEach((n, k) => pluck(n, 0, { at: k * 0.06, gain: 0.22, dur: 0.7 }));
           hiss({ dur: 0.7, gain: 0.1, from: 400, to: 5000, q: 0.7 });
           break;
+        case 'firework': pluck(ev.n + 2, ev.n % 2, { gain: 0.16, dur: 0.6, octave: 1 }); hiss({ dur: 0.4, gain: 0.07, from: 3000, to: 900 }); break;
+        case 'feed': pluck(ev.n % 8, p, { gain: 0.13, dur: 0.25, octave: 1 }); break;
+        case 'reach': tone(chord(0, -2), { type: 'sawtooth', cutoff: 380, dur: 1.1, gain: 0.2, slide: 1.4, attack: 0.2 }); break;
         case 'loop': tone(chord(0, 1), { dur: 0.8, gain: 0.16 }); hiss({ dur: 0.5, gain: 0.08, from: 6000, to: 800 }); break;
+        case 'dress': [0, 2, 4, 5].forEach((n, k) => pluck(n, p, { at: k * 0.06, gain: 0.18, dur: 0.6 })); hiss({ dur: 0.35, gain: 0.08, from: 900, to: 5200 }); break;
         case 'page': [0, 2, 4].forEach((n, k) => tone(chord(n), { dur: 0.25, gain: 0.12, at: k * 0.05 })); break;
         case 'hover': tone(chord(ev.n ?? 0, 0), { dur: 0.14, gain: 0.09 }); break;
         case 'wake': [0, 1, 2, 3].forEach((n, k) => tone(chord(n, -1), { type: 'triangle', dur: 2.2, gain: 0.12, attack: 0.3, at: k * 0.16 })); break;

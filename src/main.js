@@ -9,6 +9,7 @@ import { openSave } from './save.js';
 import { createCameraPipeline, createSimPipeline } from './tracker/pipeline.js';
 import { createPointerPipeline } from './tracker/pointer.js';
 import { runCalibration } from './calibrate.js';
+import { createClips, shareClip } from './clip.js';
 import { closeCamera, explain, isApple, openCamera, reviveCamera } from './camera.js';
 
 const CORNERS = 'projector-game.corners';
@@ -45,6 +46,18 @@ const audio = createAudio(settings);
 const app = createApp({ cfg, renderer, audio, save, video, corners: readJSON(CORNERS) });
 app.remap();
 window.addEventListener('resize', () => app.remap());
+
+// The last seconds of every round, ready to send. The button waits by the pause button.
+const clips = createClips({ layers: [$('wallgl'), canvas], audio, enabled: () => settings.clips && !cfg.film && cfg.mode !== 'projector',
+  onReady: () => { $('clip').hidden = $('clip2').hidden = false; } });
+function filmStep(dt) {
+  const { flow, game, gameState } = app;
+  clips.step({ playing: flow.phase === 'playing', results: flow.phase === 'results', left: flow.timeLeft, close: game?.climax?.(gameState), title: game?.title ?? '', fps: app.stats.fps }, dt);
+}
+const share = () => { if (clips.clip) shareClip(clips.clip); };
+$('clip').addEventListener('click', share);
+$('clip2').addEventListener('click', share);
+
 document.fonts?.load?.('800 40px Outfit').catch(() => {});
 
 // ---- the loop ------------------------------------------------------------------
@@ -58,6 +71,7 @@ function frame(nowMs) {
     if (ms > 0) app.stats.fps += (1000 / ms - app.stats.fps) * 0.05;
     app.step(nowMs / 1000, Math.min(0.05, Math.max(0, ms / 1000)));
     if (ms < 250) renderer.pace(ms);
+    filmStep(ms / 1000);
     if (previewing && overlay.hidden && app.players) preview(false); // seen: the shadow takes over
   }
   requestAnimationFrame(frame);
@@ -150,7 +164,7 @@ function bindSettings() {
     $(key).value = String(Math.round(settings[key] * 100));
     $(key).addEventListener('input', () => { settings[key] = Number($(key).value) / 100; audio.applyVolumes(); save.write(); });
   }
-  for (const key of ['voice', 'calm']) {
+  for (const key of ['voice', 'calm', 'clips']) {
     $(key).checked = settings[key];
     $(key).addEventListener('change', () => { settings[key] = $(key).checked; save.write(); });
   }
