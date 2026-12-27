@@ -148,17 +148,18 @@ export function rasterizeBody(parts, w, h, aspect, B) {
 }
 
 // Signed distance map on the shadow field's half-size grid (for echoes and demos).
-export function bodyDistanceMap(parts, field, out, far = 0.4) {
+export function bodyDistanceMap(parts, field, out, far = 0.4, blend = 0.015) {
   const { dw, dh, cell } = field;
   out ??= new Float32Array(dw * dh);
   out.fill(far);
+  if (!parts.length) return out;
   const [x0, x1, y0, y1] = bounds(parts, 0.05);
   const i0 = Math.max(0, Math.floor(x0 / cell));
   const i1 = Math.min(dw, Math.ceil(x1 / cell));
   const j0 = Math.max(0, Math.floor(y0 / cell));
   const j1 = Math.min(dh, Math.ceil(y1 / cell));
   for (let j = j0; j < j1; j++) {
-    for (let i = i0; i < i1; i++) out[j * dw + i] = Math.min(far, bodyDistance(parts, (i + 0.5) * cell, (j + 0.5) * cell, 0.015));
+    for (let i = i0; i < i1; i++) out[j * dw + i] = Math.min(far, bodyDistance(parts, (i + 0.5) * cell, (j + 0.5) * cell, blend));
   }
   return out;
 }

@@ -16,6 +16,7 @@
 // Channel 2 holds shadows that aren't live people: echoes and the demo player.
 
 import { applyH } from './mapping.js';
+import { costumeBounds, costumeDistance } from './game/costumes.js';
 
 const CELLS = 32000;      // grid cells for the whole wall, any shape of screen
 const WARP_STEP = 4;      // displacement is computed every N cells, then interpolated
@@ -297,6 +298,58 @@ export class ShadowField {
         const v = (d[r0 + i0] * (1 - fx) + d[r0 + i1] * fx) * (1 - fy) + (d[r1 + i0] * (1 - fx) + d[r1 + i1] * fx) * fy;
         const m = 0.5 - v / cell;
         c[j * w + i] = m < 0 ? 0 : m > 1 ? 1 : m;
+      }
+    }
+  }
+
+  // Adds a costume to what is drawn of player p's shadow, and to nothing the games
+  // ask about: dist, near and chan stay as they were. Call after update().
+  dress(p, shapes) {
+    if (!shapes?.length || !this.live[p]) return;
+    const { w, h, dw, dh, cell } = this;
+    const [x0, y0, x1, y1] = costumeBounds(shapes, cell * 3);
+    const i0 = Math.max(0, Math.floor(x0 / cell));
+    const i1 = Math.min(dw - 1, Math.ceil(x1 / cell));
+    const j0 = Math.max(0, Math.floor(y0 / cell));
+    const j1 = Math.min(dh - 1, Math.ceil(y1 / cell));
+    if (i1 <= i0 || j1 <= j0) return;
+    const n = i1 - i0 + 1;
+    if (!this.worn || this.worn.length < n * (j1 - j0 + 1)) this.worn = new Float32Array(n * (j1 - j0 + 1));
+    const d = this.worn;
+    d.fill(1, 0, n * (j1 - j0 + 1));
+    for (const s of shapes) { // each shape only looks at the cells around it
+      const one = [s];
+      const [ax, ay, bx, by] = costumeBounds(one, cell * 3);
+      const c0 = Math.max(i0, Math.floor(ax / cell));
+      const c1 = Math.min(i1, Math.ceil(bx / cell));
+      const r1 = Math.min(j1, Math.ceil(by / cell));
+      for (let j = Math.max(j0, Math.floor(ay / cell)); j <= r1; j++) {
+        for (let i = c0, q = (j - j0) * n + c0 - i0; i <= c1; i++, q++) {
+          const v = costumeDistance(one, (i + 0.5) * cell, (j + 0.5) * cell);
+          if (v < d[q]) d[q] = v;
+        }
+      }
+    }
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const v = d[(j - j0) * n + i - i0];
+        const e = Math.max(0, Math.min(255, (v + 0.1) * 510));
+        const k = j * dw + i;
+        if (e < this.near8[k]) this.near8[k] = e;
+      }
+    }
+    for (let j = j0 * 2 + 1; j < Math.min(h, j1 * 2); j++) {
+      const y = (j - 0.5) / 2 - j0;
+      const r = (y | 0) * n;
+      const fy = y - (y | 0);
+      for (let i = i0 * 2 + 1; i < Math.min(w, i1 * 2); i++) {
+        const x = (i - 0.5) / 2 - i0;
+        const c = x | 0;
+        const fx = x - c;
+        const v = (d[r + c] * (1 - fx) + d[r + c + 1] * fx) * (1 - fy) + (d[r + n + c] * (1 - fx) + d[r + n + c + 1] * fx) * fy;
+        const m = (0.5 - v * h) * 255;
+        const q = (j * w + i) * 4 + p;
+        if (m > this.rgba[q]) this.rgba[q] = m > 255 ? 255 : m;
       }
     }
   }

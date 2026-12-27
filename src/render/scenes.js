@@ -21,6 +21,8 @@ export const SCENES = {
   simon:   { lamps: ['#3f9a6a', '#4f78cc', '#b8a04a'], sky: ['#06120f', '#1a4038'], A: '#9dff8a', B: '#ffd36b', C: '#ff6b6b' },
   echo:    { lamps: ['#5f5ad0', '#b050a8', '#5f9fd0'], sky: ['#0a0722', '#33246e'], A: '#b9a5ff', B: '#7fe3ff', C: '#ffb8f0' },
   pour:    { lamps: ['#3a78b8', '#a8507a', '#c07a40'], sky: ['#060a1a', '#1a2c58'], A: '#ffcf5a', B: '#5fe0ff', C: '#ff7ad0' },
+  beat:    { lamps: ['#d0459a', '#3f7fe0', '#c9803f'], sky: ['#0d0624', '#43186a'], A: '#5fe0ff', B: '#ff8fd0', C: '#ffe27a' },
+  gloom:   { lamps: ['#8a58d0', '#4a78c8', '#c8667a'], sky: ['#0a0418', '#2c1450'], A: '#ffe27a', B: '#ff7ac0', C: '#b48aff' },
   silhouette: { lamps: ['#d05a7a', '#4a7fd0', '#d0a050'], sky: ['#120822', '#4a2060'], A: '#fff2c0', B: '#8affc8', C: '#ff7a7a' },
 };
 

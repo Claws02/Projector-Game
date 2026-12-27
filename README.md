@@ -17,10 +17,12 @@ see [docs/HARDWARE.md](docs/HARDWARE.md).
 - **Nobody there:** the wall plays its own games to show what it can do.
 - **Someone steps in:** the **home screen**, one glowing light per game at the edges. Move a hand to a light and
   the wall says its name and how to start it. Hold any light for 3 s and it starts too.
-- **Ten games** of about a minute: Orb Pop, Keep It Up, **Echo**, **Lightfall**, **Silhouette**, Shadow Storm,
-  Shadow Volley, Target Smash, Light Paint and Gesture Says. Rules and patterns: **[docs/GAMES.md](docs/GAMES.md)**.
+- **Twelve games** of about a minute: Orb Pop, **Shadow Beat**, Keep It Up, Echo, Lightfall, **The Gloom**, Silhouette,
+  Shadow Storm, Shadow Volley, Target Smash, Light Paint and Gesture Says. Rules and patterns: **[docs/GAMES.md](docs/GAMES.md)**.
 - **New to a game?** A demo shadow plays it first, by the real rules, and you copy it.
-- **Tonight's show:** raise both hands for five short games in a row. New five every day, 15 stars to win.
+- **Tonight's show:** raise both hands for five short games in a row, new ones every day, and the Gloom as the finale.
+- **Costumes:** stars dress your shadow, from cat ears to dragon wings. Hold a hand on your head to change.
+- **Clips:** the last seconds of each round, ready to share. Shadows only, never the camera's picture.
 - **One or two players.** Someone can join halfway.
 
 The camera picture never leaves the device.
@@ -79,8 +81,9 @@ src/mapping.js          camera↔wall homography (phone cover-fit, projector 4-c
 src/render/             stage.js + shaders.js the GPU wall · kit.js what games draw with · effects.js · scenes.js colours · governor.js detail
 src/audio/              engine.js effects · music.js the songs · voice.js the narrator
 src/home.js             home screen lights
-src/game/               flow (phases) · show · stars · director (difficulty) · ghost (demo player) · patterns · physics · orbs
+src/game/               flow (phases) · show · stars · director (difficulty) · costumes · ghost (demo player) · patterns · physics · orbs
 src/games/*.js          one module per game + registry (index.js)
+src/clip.js             films the last seconds of a round
 src/save.js             settings, bests and stars, on the device only
 test/                   node:test unit tests
 tools/bench/            measurements behind docs/PROOFS.md

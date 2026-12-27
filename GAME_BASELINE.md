@@ -3,7 +3,7 @@
 Profile: minigame
 Engine/kit: own (plain ES modules, WebGL2, Web Audio, no dependencies)
 Audience: general, may include under-13s. Nothing is collected or sent; the camera picture stays on the device.
-Last audit: 2026-12-25, `game_audit.py --profile minigame`: 0 FAIL / 0 WARN / 2 ACCEPTED (was 1 FAIL / 8 WARN)
+Last audit: 2026-12-27, `game_audit.py --profile minigame`: 0 FAIL / 0 WARN / 2 ACCEPTED (was 1 FAIL / 8 WARN)
 
 ## Budgets
 - Target: 60 fps on iPhone 15 in Lightfall with two players (2,600 grains)
@@ -37,4 +37,5 @@ Last audit: 2026-12-25, `game_audit.py --profile minigame`: 0 FAIL / 0 WARN / 2 
 - accept: X7 - there are no packages to lock: package.json lists no dependencies
 
 ## Accessibility features
+- Shadow Beat shows the beat as closing rings, so it can be played without sound
 - Reduce motion (follows the system setting), spoken instructions with captions, separate music and sound volume, large text, colour-blind safe player colours, playable with a mouse or finger, one hand is enough for every start pattern (3 s hold)

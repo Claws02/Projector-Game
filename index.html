@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#120818">
-  <meta name="description" content="A wall of light you play with your shadow. Ten games, no controller.">
+  <meta name="description" content="A wall of light you play with your shadow. Twelve games, no controller.">
   <!-- Only our own files, MediaPipe's code (pinned version) and its models. The camera picture is never sent. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ https://storage.googleapis.com/mediapipe-models/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Shadow Wall</title>
@@ -13,8 +13,8 @@
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="preload" href="assets/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- ?v= is package.json's version: change it with every release, so phones don't start on an old copy. -->
-  <link rel="stylesheet" href="style.css?v=0.2.1">
-  <script src="src/guard.js?v=0.2.1"></script>
+  <link rel="stylesheet" href="style.css?v=0.3.0">
+  <script src="src/guard.js?v=0.3.0"></script>
 </head>
 <body>
   <canvas id="wallgl"></canvas>
@@ -23,6 +23,10 @@
 
   <button id="pause" class="round" type="button" aria-label="Pause" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+  </button>
+
+  <button id="clip" class="round share" type="button" aria-label="Share the last clip" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 13v7h14v-7"/></svg>
   </button>
 
   <div id="overlay">
@@ -39,6 +43,7 @@
     <div class="card">
       <h2>Paused</h2>
       <button id="resume" class="big" type="button">Resume</button>
+      <button id="clip2" class="quiet" type="button" hidden>Share your last clip</button>
       <button id="restart" class="quiet" type="button">Restart</button>
       <fieldset>
         <legend>Settings</legend>
@@ -46,6 +51,8 @@
         <label>Sounds <input id="sfx" type="range" min="0" max="100" step="5"></label>
         <label>Narrator <input id="voice" type="checkbox"></label>
         <label>Reduce motion <input id="calm" type="checkbox"></label>
+        <label>Film the last seconds <input id="clips" type="checkbox"></label>
+        <p class="small">Clips show your shadow, never the camera picture, and stay here until you share one.</p>
       </fieldset>
       <button id="quit" class="quiet" type="button">Quit to the wall</button>
     </div>
@@ -58,6 +65,6 @@
       <button id="reload" class="big" type="button">Reload</button>
     </div>
   </div>
-  <script type="module" src="src/main.js?v=0.2.1"></script>
+  <script type="module" src="src/main.js?v=0.3.0"></script>
 </body>
 </html>

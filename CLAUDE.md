@@ -1,7 +1,7 @@
 # Shadow Wall (Projector-Game) — context for Claude
 
 A wall game driven by your shadow: phone camera + screen today, projector later
-(`docs/HARDWARE.md`). Pose/hand tracking → shadow field → 10 games of about a
+(`docs/HARDWARE.md`). Pose/hand tracking → shadow field → 12 games of about a
 minute on a WebGL2 wall. Plain ES modules, no build, no dependencies.
 
 ## Run / verify
@@ -23,13 +23,14 @@ simulates players, `&bot=1` makes them play, `?source=pointer` is the mouse.
 models → landmarks (`sim.js`, `pointer.js` stand-ins) · `src/tracks.js`, `src/filters.js` who is
 where, now · `src/framing.js` zoom · `src/field.js` the shadow as distances (games ask it) ·
 `src/render/` the wall (`kit.js` is what games draw with) · `src/audio/` · `src/home.js` ·
-`src/games/` the 10 games · `src/game/` flow, show, stars, difficulty, demo player, patterns, physics.
+`src/games/` the 12 games · `src/clip.js` share clips · `src/game/` flow, show, stars, costumes, difficulty, demo player, patterns, physics.
 
 ## Rules
 
 - Every game and pattern must be playable in `?source=sim`, so tests and desk work don't need a camera.
 - Every game has a `bot()` that plays by the real rules: it is the demo, the test and the bench. `test/play.test.js` fails if playing earns no stars or standing still does.
 - Hits need a moving body part (`moved` from `touch()`).
+- Costumes are drawn only: `ShadowField.dress()` must never change what games can feel (`test/new.test.js`).
 - No word smaller than `MIN_TEXT`; at most three big flashes a second; every scene keeps the wall lit (tests check all three).
 - Can't do something? Measure it, build the alternative, and add both to `docs/PROOFS.md`.
 - Projector mode draws no shadows (the real shadow is the input). Keep both modes in mind for any render change.

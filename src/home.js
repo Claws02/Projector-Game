@@ -185,7 +185,11 @@ export function drawHome(home, kit, { active, info }) {
   } else {
     kit.text('Shadow Wall', mid, 0.07, 0.085, { max: kit.aspect * 0.94 });
     const s = info.show;
-    kit.textBlock(info.coach || (s.tonight ? `Tonight's show: ${s.stars} of 15 stars` : "Hands up for tonight's show"), mid, 0.14, 0.046, { color: '#ffd9a0', max: kit.aspect * 0.92 });
+    const dress = Math.floor(home.time / 5) % 2 === 1;
+    const line = dress ? (info.canDress ? 'Hand on your head: change costume' : 'Win a star to dress up your shadow')
+      : s.tonight ? `Tonight's show: ${s.stars} of ${info.showStars} stars` : "Hands up for tonight's show";
+    kit.textBlock(info.coach || line, mid, 0.14, 0.046, { color: '#ffd9a0', max: kit.aspect * 0.92 });
   }
+  for (const d of info.dressing ?? []) if (d) kit.ring(d.at[0], d.at[1], 0.075, '#ffe27a', { thick: 0.16, a0: -Math.PI / 2, a1: -Math.PI / 2 + Math.PI * 1.999 * Math.min(1, d.k) });
   if (home.up > 0.05) kit.ring(mid, 0.3, 0.07, '#fff2c0', { thick: 0.16, a0: -Math.PI / 2, a1: -Math.PI / 2 + Math.PI * 1.999 * Math.min(1, home.up / SHOW_HOLD) });
 }

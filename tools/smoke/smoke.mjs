@@ -119,8 +119,15 @@ try {
   await run("document.getElementById('resume').click()");
   check('resume carries on', await run("!__shadowWall.paused && document.getElementById('menu').hidden"));
   await open('autostart=1&source=sim&bot=1&players=1&quality=3&round=6&show=1');
-  await step(6 * 5 + 5 * 16 + 4);
+  await step(6 * 6 + 6 * 16 + 4); // five acts and the finale
   check("tonight's show runs to the end", await run('__shadowWall.save.data.show.stars > 0'), `${await run('__shadowWall.save.data.show.stars')} stars`);
+  await open('autostart=1&source=sim&players=1&quality=3');
+  await run("__shadowWall.save.data.stars = { orbs: 3 }; __shadowWall.save.data.wear = ['', '']");
+  await step(3);
+  await run("(() => { const { sim } = __shadowWall; const { body: b, home } = sim.people[0]; sim.goals[0] = { left: { x: home, y: b.floor - 0.95 * b.size } }; })()");
+  await step(1.6);
+  check('a hand on your head changes your costume', await run("__shadowWall.save.data.wear[0] === 'cat'"), await run('__shadowWall.save.data.wear[0]'));
+  await shot('costume');
   await open('autostart=1&source=sim&bot=1&gpu=0&game=orbs', [1280, 720]);
   await step(8);
   check('works without WebGL2', await run("__shadowWall.renderer.path === 'simple' && __shadowWall.flow.phase === 'playing'"));

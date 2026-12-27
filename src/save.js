@@ -1,13 +1,15 @@
 // Everything kept on the device: settings, best scores, stars. One versioned
 // record in localStorage. Nothing is ever sent anywhere.
 
+import { costumeById } from './game/costumes.js';
+
 const KEY = 'shadow-wall';
 const VERSION = 1;
 const OLD_BEST = 'projector-game.best.';
 
-export const DEFAULT_SETTINGS = Object.freeze({ music: 0.7, sfx: 1, voice: true, calm: false });
+export const DEFAULT_SETTINGS = Object.freeze({ music: 0.7, sfx: 1, voice: true, calm: false, clips: true });
 
-const fresh = () => ({ v: VERSION, settings: { ...DEFAULT_SETTINGS }, best: {}, stars: {}, show: { date: '', stars: 0, best: 0 }, plays: {} });
+const fresh = () => ({ v: VERSION, settings: { ...DEFAULT_SETTINGS }, best: {}, stars: {}, wear: ['', ''], show: { date: '', stars: 0, best: 0 }, plays: {} });
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d);
 const numbers = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => num(v, -1) >= 0));
 
@@ -21,10 +23,12 @@ export function clean(raw) {
     sfx: Math.min(1, num(s.sfx, d.settings.sfx)),
     voice: typeof s.voice === 'boolean' ? s.voice : true,
     calm: typeof s.calm === 'boolean' ? s.calm : false,
+    clips: typeof s.clips === 'boolean' ? s.clips : true,
   };
   d.best = numbers(raw.best);
   d.stars = numbers(raw.stars);
   d.plays = numbers(raw.plays);
+  if (Array.isArray(raw.wear)) d.wear = [0, 1].map((k) => (costumeById(raw.wear[k]) ? raw.wear[k] : ''));
   if (raw.show && typeof raw.show === 'object') d.show = { date: String(raw.show.date ?? ''), stars: num(raw.show.stars, 0), best: num(raw.show.best, 0) };
   return d;
 }

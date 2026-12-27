@@ -172,7 +172,7 @@ uniform vec3 lampA, lampB, lampC;
 uniform vec3 sky0, sky1;    // what shows inside a shadow
 uniform vec3 p1, p2, echoC;
 uniform float time, wake, shadows, spread, energy, floorLight;
-uniform float flash, live, echoLight; // live: draw the players; echoLight: channel b is a shape of light
+uniform float flash, live, echoLight; // live: draw the players; echoLight: channel b is a shape of light (1), a pale echo (0) or a thing of darkness (-1)
 
 vec4 cubic(float v) {
   vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v;
@@ -202,7 +202,7 @@ float soft(vec2 p, vec2 shift, float grow, float lod) {
     + textureLod(mask, q + e * vec2(1, 0.4), lod).rgb + textureLod(mask, q - e * vec2(1, 0.4), lod).rgb
     + textureLod(mask, q + e * vec2(-0.4, 1), lod).rgb + textureLod(mask, q - e * vec2(-0.4, 1), lod).rgb;
   s /= 6.0;
-  return clamp(max(max(s.r, s.g) * live, s.b * 0.55 * (1.0 - echoLight)), 0.0, 1.0);
+  return clamp(max(max(s.r, s.g) * live, s.b * (echoLight < 0.0 ? 1.0 : 0.55 * (1.0 - echoLight))), 0.0, 1.0);
 }
 void main() {
   vec2 p = uv * vec2(aspect, 1.0);
@@ -259,10 +259,15 @@ void main() {
     // Echoes: a lighter shade with a bright outline.
     // With echoLight they are the opposite: an opening full of light.
     float line = smoothstep(0.42, 0.05, abs(m.b - 0.5));
-    vec3 shade = mix(col * 0.30 + echoC * 0.10, col * 0.55 + echoC * (0.85 + 0.25 * n.g), echoLight);
-    col = mix(col, shade, cov.b * 0.88);
-    col += echoC * line * step(0.02, m.b) * (0.55 + 0.6 * echoLight);
-    fig += echoC * cov.b * echoLight * 0.22;
+    float el = max(echoLight, 0.0);
+    vec3 shade = mix(col * 0.30 + echoC * 0.10, col * 0.55 + echoC * (0.85 + 0.25 * n.g), el);
+    if (echoLight < 0.0) {
+      float boil = texture(grain, p * 1.1 + vec2(sin(time * 0.5), -time * 0.09) * 0.4).g;
+      shade = sky0 * 0.5 + echoC * (0.02 + 0.16 * smoothstep(0.52, 0.85, boil));
+    }
+    col = mix(col, shade, cov.b * (echoLight < 0.0 ? 0.97 : 0.88));
+    col += echoC * line * step(0.02, m.b) * (0.55 + 0.6 * el);
+    fig += echoC * cov.b * el * 0.22;
     col = mix(col, fig, body);
   }
   o = vec4(col, 1.0);
@@ -459,7 +464,7 @@ void main() {
     float d = length(vec2(max(abs(l.x) - len, 0.0), l.y)) / half_.y;
     float w = fwidth(d) + 1e-4;
     a = smoothstep(1.0 + w, 1.0 - w, d) * prm;
-    col = mix(c, vec3(1.0), b3.z > 0.5 ? 0.3 : 0.35 * smoothstep(0.9, 0.0, d)) * 1.15;
+    col = mix(c, vec3(1.0), b3.z > 1.5 ? 0.0 : b3.z > 0.5 ? 0.3 : 0.35 * smoothstep(0.9, 0.0, d)) * 1.15;
     add = exp(-max(d - 1.0, 0.0) * 1.6) * 0.5 * (1.0 - a) * step(0.01, b3.x);
   } else if (shape == 10) {                     // jar of light, filled to prm
     vec2 l = q;

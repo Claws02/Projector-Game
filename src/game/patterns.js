@@ -15,6 +15,8 @@ export const PATTERNS = Object.freeze({
   twoTouch: { needsHandModel: false, text: () => 'Touch it together' },
   tapTwice: { needsHandModel: false, text: () => 'Touch it, let go, touch it again' },
   swipeDown: { needsHandModel: false, text: () => 'Sweep a hand down over it' },
+  swipeUp: { needsHandModel: false, text: () => 'Sweep a hand up over it' },
+  wave: { needsHandModel: false, text: () => 'Wave a hand over it' },
   twoHands: { needsHandModel: false, text: () => 'Put both hands on it' },
   grabThrow: { needsHandModel: true, text: () => 'Grab it in a fist, then throw' },
   gesture: { needsHandModel: true, text: (p) => `${GESTURE_LABEL[p.name]}` },
@@ -116,6 +118,27 @@ export function stepDetector(d, portal, { dt, time, hands, players }) {
         if (fastest >= p.speed) return finish(d);
         d.speedSeen = Math.max(fastest, d.speedSeen - dt * 2);
         progress = Math.max(0, d.speedSeen / p.speed);
+        break;
+      }
+
+      case 'swipeUp': {
+        const fastest = Math.max(0, ...on.map((h) => -h.vy));
+        if (fastest >= p.speed) return finish(d);
+        d.speedSeen = Math.max(fastest, d.speedSeen - dt * 2);
+        progress = Math.max(0, d.speedSeen / p.speed);
+        break;
+      }
+
+      case 'wave': { // side to side: every change of direction counts
+        const h = on.find((q) => Math.abs(q.vx) >= p.speed && Math.abs(q.vx) > Math.abs(q.vy));
+        if (time - d.firstAt > 1.6) d.count = 0;
+        if (h && (d.count === 0 || Math.sign(h.vx) !== d.way)) {
+          d.way = Math.sign(h.vx);
+          d.count += 1;
+          d.firstAt = time;
+          if (d.count >= p.count) return finish(d);
+        }
+        progress = d.count / p.count;
         break;
       }
 

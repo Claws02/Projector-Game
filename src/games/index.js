@@ -10,8 +10,10 @@ import volley from './volley.js';
 import smash from './smash.js';
 import paint from './paint.js';
 import simon from './simon.js';
+import beat from './beat.js';
+import gloom from './gloom.js';
 
-export const GAMES = [orbpop, keepup, echo, pour, silhouette, storm, volley, smash, paint, simon];
+export const GAMES = [orbpop, beat, keepup, echo, pour, gloom, silhouette, storm, volley, smash, paint, simon];
 
 export const gameById = (id) => GAMES.find((g) => g.id === id) ?? null;
 
