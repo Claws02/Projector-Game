@@ -13,7 +13,7 @@ music, no big ending, nothing to win between rounds, and nothing to show a frien
   - **The Gloom:** a boss made of shadow, and the finale of tonight's show (now six acts, 18 stars).
   - **Costumes:** ten, opened by stars, drawn into the shadow and invisible to the rules.
   - **Clips:** the last seconds and the result as a video, with a share button.
-  - A firework for each star on the results, alternating hints at home, and the demo shadow dresses up.
+  - Alternating hints at home, and the demo shadow dresses up.
 - **Verified:** unit tests 132 → 150, smoke 23 → 26 checks, every game and the whole show played in Chrome by `npm run smoke`, both new
   games beaten by the built-in player alone and in pairs, standing still earns nothing. A clip was filmed in real time in Chrome and opened as a video with sound.
   The Gloom was also played in WebKitGTK, the same engine family as Safari. `game_audit.py`: 0 FAIL, 0 WARN, 2 recorded exceptions.
